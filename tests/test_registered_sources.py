@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import snapshot
@@ -25,7 +26,8 @@ class RegisteredSourcesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             manifest = self.fixture(root)
-            selected, omitted, plugins = snapshot.selected_sources(root, manifest)
+            with patch.object(snapshot, 'retired_runtime_paths', return_value=()):
+                selected, omitted, plugins = snapshot.selected_sources(root, manifest)
             self.assertIn('anima_lora_forge/forge.py', selected)
             self.assertNotIn('anima_lora_forge/config.json', selected)
             self.assertIn('anima_lora_forge/config.json', [x['path'] for x in omitted])

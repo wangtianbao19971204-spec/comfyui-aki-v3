@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "purpose": "Reviewed source and external support boundaries; includes exact architecture YAML, trainer sample and installed plugin support reconciled on 2026-10-07.",
+  "purpose": "Reviewed source and external support boundaries; includes exact architecture YAML and installed plugin support reconciled on 2026-10-07 (6 retired anima_lora_forge public sources removed on 2026-12-26).",
   "public_sources": [
     "ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/comfyui-lora-manager/vue-widgets/vite.config.mts",
     "ComfyUI/custom_nodes/rgthree-comfy/rgthree_config.json.default",
@@ -8,11 +8,6 @@
     "ComfyUI/custom_nodes/rgthree-comfy/src_web/lib/tree-sitter.wasm",
     "ComfyUI/custom_nodes/rgthree-comfy/web/lib/tree-sitter-python.wasm",
     "ComfyUI/custom_nodes/rgthree-comfy/web/lib/tree-sitter.wasm",
-    "anima_lora_forge/vendor/sd-trainer/SD-Trainer/scripts/dev/COMMIT_ID",
-    "anima_lora_forge/vendor/sd-trainer/SD-Trainer/scripts/stable/COMMIT_ID",
-    "anima_lora_forge/vendor/sd-trainer/SD-Trainer/scripts/portable/UPDATER_VERSION",
-    "anima_lora_forge/vendor/sd-trainer/SD-Trainer/vendor/sd-scripts/configs/qwen3_06b/config.json",
-    "anima_lora_forge/vendor/sd-trainer/SD-Trainer/vendor/sd-scripts/configs/t5_old/config.json",
     "ComfyUI/custom_nodes/comfyui-easy-use/py/modules/dit/pixArt/LICENSE-Pixart",
     "ComfyUI/custom_nodes/ComfyUI-GGUF/tools/lcpp.patch",
     "ComfyUI/custom_nodes/vnccs-utils/vnccs_sam3d/licenses/LICENSE-MHR",
@@ -39,7 +34,6 @@
     "ComfyUI/models/configs/v2-inference.yaml",
     "ComfyUI/models/configs/v2-inference_fp32.yaml",
     "ComfyUI/models/configs/v2-inpainting-inference.yaml",
-    "anima_lora_forge/vendor/sd-trainer/SD-Trainer/config/sample_prompts.txt",
     "qwen21_lab/ComfyUI/models/configs/anything_v3.yaml",
     "qwen21_lab/ComfyUI/models/configs/v1-inference.yaml",
     "qwen21_lab/ComfyUI/models/configs/v1-inference_clip_skip_2.yaml",

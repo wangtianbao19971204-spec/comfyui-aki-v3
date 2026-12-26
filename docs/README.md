@@ -19,10 +19,10 @@
 |---|---|
 | 本体、插件、五模块装配与启动 | [本体与装配](technical/runtime/core.md) |
 | 工作台界面、检索、目标写入与运行控制 | [工作台](technical/runtime/workbench.md) |
-| UAP 九分支、内嵌子图、部位细化与二放 | [工作流](technical/runtime/workflows.md) |
+| MOSS-First 主流程、独立工具与已退休 UAP 记录 | [工作流](technical/runtime/workflows.md) |
 | 网页提示词直送工作台、图片反推标签 | [网页桥接](technical/runtime/browser-import.md)、[PixAI](technical/runtime/pixai.md) |
 | 提示词、Tag、共享选择器、导入与预览绑定 | [资料库](technical/library/README.md) |
-| 角色数据集、Anima LoRA 训练与兼容 | [训练工具](technical/training/README.md) |
+| 角色数据集、Anima 训练与兼容（已退休历史档案） | [训练工具（已退休）](technical/training/README.md) |
 | 独立 Qwen 等非生产服务 | [独立服务](technical/runtime/independent-services.md) |
 | 主仓、发布、数据库与远端 LLM 维护工具 | [维护工具](technical/operations/README.md) |
 

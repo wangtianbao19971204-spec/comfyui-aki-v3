@@ -6,9 +6,12 @@ import sys
 import tempfile
 import unittest
 
+from unittest.mock import patch
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import import_workspace_sources as importer
 import project
+import security_guard
 import snapshot
 
 
@@ -62,7 +65,8 @@ class SourceSupportTests(unittest.TestCase):
         manifest = self.repo / 'registered.json'
         manifest.write_text(json.dumps({'files': entries}), encoding='utf-8')
         self.source('production_tools/profiles.json', b'{"production": []}')
-        selected, omitted, _ = snapshot.selected_sources(self.runtime, manifest)
+        with patch.object(snapshot, 'retired_runtime_paths', return_value=()):
+            selected, omitted, _ = snapshot.selected_sources(self.runtime, manifest)
         self.assertTrue(paths <= selected.keys())
         self.assertEqual(omitted, [])
 
@@ -171,7 +175,8 @@ class SourceSupportTests(unittest.TestCase):
             self.source(relative, data)
             originals[relative] = data
         self.source('production_tools/profiles.json', b'{"production": []}')
-        selected, omitted, _ = snapshot.selected_sources(self.runtime, self.repo / 'absent.json')
+        with patch.object(snapshot, 'retired_runtime_paths', return_value=()):
+            selected, omitted, _ = snapshot.selected_sources(self.runtime, self.repo / 'absent.json')
         self.assertTrue(paths <= selected.keys())
         self.assertEqual(omitted, [])
         review = importer.plan(self.runtime, self.repo)
@@ -254,9 +259,10 @@ class SourceSupportTests(unittest.TestCase):
         manifest = json.loads((repo / 'snapshot/manifest.json').read_text(encoding='utf-8'))
         sources = {entry['source']: entry for entry in manifest['files']}
         public_sources = set(spec['public_sources'])
-        self.assertEqual(len(spec['public_sources']), 49)
+        self.assertEqual(len(spec['public_sources']), 43)
         self.assertEqual(len(public_sources), len(spec['public_sources']))
-        self.assertTrue(snapshot.EXACT_SOURCE_SUPPORT_FILES <= public_sources)
+        self.assertTrue(security_guard.MODEL_ARCHITECTURE_SOURCES <= public_sources)
+        self.assertFalse(any(p.startswith('anima_lora_forge/') for p in public_sources))
         self.assertIn('ComfyUI/custom_nodes/ComfyUI-WanVideoWrapper/qwen/config.json', public_sources)
         for relative in spec['public_sources']:
             with self.subTest(relative=relative):

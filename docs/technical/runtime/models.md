@@ -5,7 +5,7 @@
 2026-12-26 MOSS-First 更新：[model_sources.py](../../../scripts/model_sources.py) 的主工作流绑定由历史 `UAP统一生产工作台_v2.json` 切换为 [MOSS_模块化生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json)，[model_sources.json](../../../snapshot/inventory/model_sources.json) 同步刷新 `workflow_sha256`、补齐 6 个实测完整本机 SHA-256 的现存 MOSS 非 LoRA 核心权重（3 个 `diffusion_models/moss/图像生成/*.safetensors` + 2 个 `text_encoders/Moss__Qwen3.5 9B*.safetensors` + 1 个 `vae/Moss__Flux2 VAE*.safetensors`），并将 123 个运行区已清空权重（含 Krea2 115 LoRA + 5 底模 + 1 VAE + 1 编码器及 1 个旧检测器）翻为 `observed_present: false`；[docs/MODEL_SOURCES.md](../../MODEL_SOURCES.md) 已由 `render` 重建并通过 `check`。生产 LoRA 管理切至独立 `ComfyUI/custom_nodes/comfyui-lora-manager/`（清理 `autocomplete.js` 死端点，由 [test_lora_manager_endpoints.py](../../../tests/test_lora_manager_endpoints.py) 守卫）。
 
 
-2026-10-11 更新：Anima 2.9B 控制图简化后，仅刷新 model_sources.json 的 UAP 文件摘要绑定，并重新生成下载表；对比基线确认 UAP 模型引用集合、23 项目录关联与所有资产身份保持。权重没有移动、下载或转换；[专用加载器](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LLLite/native_loader.py)继续读取原 controlnet 目录。见 [简化收据](../../receipts/anima_control_simple_20261011.json)。
+2026-10-11 更新（历史）：Anima 2.9B 控制图简化后，仅刷新 model_sources.json 的 UAP 文件摘要绑定，并重新生成下载表；对比基线确认 UAP 模型引用集合、23 项目录关联与所有资产身份保持。权重没有移动、下载或转换；原专用加载器（`ComfyUI-Anima-LLLite/native_loader.py`，已于 2026-12-26 移出主仓）当时继续读取原 controlnet 目录。见 [简化收据](../../receipts/anima_control_simple_20261011.json)。
 
 2026-10-11 原版补充：原版 Anima 控制简化同样只改 UAP 工作流，因此按同一先例把 `model_sources.json` 与 [下载表](../../MODEL_SOURCES.md)的 `workflow_sha256` 刷到当前 UAP 摘要 `2bbde1fc…`，并同步快照清单里该元数据条目的摘要，使来源清单门禁与快照校验恢复一致；资产数、23 项工作流关联、观察存在计数与所有模型身份不变，权重未移动、下载或转换。见[原版实机收据](../../receipts/anima_original_control_gpu_20261011.json)。
 

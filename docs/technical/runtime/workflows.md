@@ -6,7 +6,7 @@
 
 - **主力模块化生图**：[MOSS_模块化生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json)（唯一生成脚本 [build_moss_modular_workflow.py](../../../snapshot/runtime/production_tools/build_moss_modular_workflow.py)），基于 ComfyUI 0.42.0 原生 `definitions.subgraphs`，零 UAP 元数据污染，内置画布 `CreateBoundingBoxes` + `MOSSImageLayoutPrompt`、可选 `ComfyUI-MOSS-27B-Planner`、独立 LoRA Manager（仅连 MODEL、断开 CLIP）及顶部 `Fast Groups Muter (rgthree)` 六路模块开关（`开关-01`..`开关-06`），已被 [model_sources.py](../../../scripts/model_sources.py) 设为默认主工作流绑定。
 - **主力指令编辑**：[MOSS_指令编辑_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_指令编辑_v1.json)，使用 `MOSS Image SFT BF16` + `MOSS Image Edit LoRA` + `Qwen3.5 9B BF16` + `Flux2 VAE`，零 UAP 元数据污染。
-- **专项档案与防回归**：完整模块设计、27B 显存接力与独立提示词服务详见 [MOSS-First 架构档案](moss.md)；工作流合法性与零 UAP 污染由 [test_paths_and_skills.py](../../../tests/test_paths_and_skills.py) 守卫。历史 `UAP统一生产工作台_v2.json`、Anima/Krea2 套件与 `MOSS_精简生产_v1.json` 保留于仓内供追溯与对照。
+- **专项档案与防回归**：完整模块设计、27B 显存接力与独立提示词服务详见 [MOSS-First 架构档案](moss.md)；工作流合法性与零 UAP 污染由 [test_paths_and_skills.py](../../../tests/test_paths_and_skills.py) 守卫。2026-12-26 起，历史 `UAP统一生产工作台_v1/v2.json`、Anima/Krea2 工作流/模板/构建器/验收测试已从主仓清理，`MOSS_精简生产_v1.json` 与抠图/反推/超分/丝袜修复/显存释放等活跃工具模板继续保留。
 
 ---
 
@@ -25,9 +25,9 @@
 
 2026-10-11 更新：2.9B 的线稿/姿态控制主图从 24 节点缩至 9 节点，擦线与临时导出移入 8 节点高级子图。四种预处理合为单个 AIO 选择器；2.9B 的姿态/VNCCS 使用原生应用与统一映射。UAP 与独立 02 流的源码/模板均迁移，原版 Anima 图、提示词、种子、采样、LoRA、默认开关及既有强度保持。迁移、实页发现的尺寸端口修复、旁路输出抑制及验收范围见 [变更说明](../changes/runtime-workflows/2026-10-11-anima-control.md)。22 文件限定部署、GPU 出图与重启后核验见 [收据](../../receipts/anima_control_gpu_deployment_20261011.json)。
 
-## 唯一构建入口
+## 唯一构建入口（历史 UAP 已退休）
 
-[正式 UAP v2](../../../snapshot/runtime/ComfyUI/user/default/workflows/UAP统一生产工作台_v2.json)与 [权威模板](../../../snapshot/runtime/production_tools/templates/UAP统一生产工作台_v2.json)各自保存并核对哈希。构建/校验用 [merge_unified_workflow.py](../../../snapshot/runtime/production_tools/merge_unified_workflow.py)、[validate_uap_workflow.py](../../../snapshot/runtime/production_tools/validate_uap_workflow.py)。子图内嵌在完整 JSON，不拆成丢失连线/模式的孤立备份。
+原正式 UAP v2、权威模板及 `merge_unified_workflow.py`、`validate_uap_workflow.py` 已于 2026-12-26 随 Krea2/Anima/UAP 体系清理移出主仓；现行主工作流构建入口为 [build_moss_modular_workflow.py](../../../snapshot/runtime/production_tools/build_moss_modular_workflow.py)。以下段落保留为历史记录。
 
 九分支覆盖两套 Anima、Krea2 生产、Krea2 编辑、裁剪精修、透明抠图、左右扩图和二倍/四倍独立超分。独立旧流是历史快照，不承诺与 UAP 双向同步；构建工具默认权威模板，无参数拒绝写入，导出只允许全新候选。
 
@@ -39,7 +39,7 @@
 
 常规导出和现行校验递归拒绝旧接收节点，并检查内嵌连接、端口回指及分支/阶段引用。`--legacy-sources` 仅可导出历史实验候选，不能据此覆盖正式图。旧 `layout_uap_workbench.py` 的直接重建/覆盖入口已封闭，避免从旧独立流恢复接收部件与旧参数。
 
-[专项测试](../../../snapshot/runtime/production_tools/test_uap_browser_retirement.py)与[清理收据](../../receipts/browser_workflow_retirement_20261006.json)记录结构和保持性验收。已完成本次 11 文件运行区部署，并从真实服务在新页面加载新版 UAP；291 节点、22 子图，未报告缺节点、旧接收器为零，见[运行区部署收据](../../receipts/browser_live_deployment_20261006.json)。此次未提交 GPU 任务，不能据此更新画质结论。
+历史专项测试 `test_uap_browser_retirement.py`（已于 2026-12-26 随 UAP 清理移除）与[清理收据](../../receipts/browser_workflow_retirement_20261006.json)记录结构和保持性验收。已完成本次 11 文件运行区部署，并从真实服务在新页面加载新版 UAP；291 节点、22 子图，未报告缺节点、旧接收器为零，见[运行区部署收据](../../receipts/browser_live_deployment_20261006.json)。此次未提交 GPU 任务，不能据此更新画质结论。
 
 ## 细化与参数链
 
@@ -59,7 +59,7 @@
 
 闭包拒绝未注册节点、外部 API/caption/下载/可执行脚本节点、网络/凭证输入与 QA 目录外输出；加载器选择器须匹配当前注册列表，QA 子目录输入按安全实际文件核验。唯一动态选择例外是已审查的 [DazzleSwitch.select](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-DazzleSwitch/py/node.py)：只允许 `(none)`、`(none connected)` 和导出内实际提供值的 `input_NN`；`mode` 等枚举仍严格核对，不因节点有 `VALIDATE_INPUTS` 就整体跳过校验。
 
-[AnimaLLLiteApply_sdscripts](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LLLite/nodes.py)名称中的 `sdscripts` 表示训练格式，已审实现只从本机 ControlNet 列表读取权重并在克隆模型中应用。工具仅对此精确类名豁免 `script` 子串误匹配，且只批准实时选择器中的字面 `.safetensors` 权重，不进入其非 safetensors 加载分支；相似类名以及 API、网络、输出节点限制仍照常检查。
+原 `AnimaLLLiteApply_sdscripts`（插件已于 2026-12-26 移出主仓，见历史记录）名称中的 `sdscripts` 表示训练格式，已审实现只从本机 ControlNet 列表读取权重并在克隆模型中应用。工具仅对此精确类名豁免 `script` 子串误匹配，且只批准实时选择器中的字面 `.safetensors` 权重，不进入其非 safetensors 加载分支；相似类名以及 API、网络、输出节点限制仍照常检查。
 
 执行目标只接受 SaveImage。依赖中的 [VRAMCleanup](../../../snapshot/runtime/ComfyUI/custom_nodes/comfyui_memory_cleanup/__init__.py)仅在两个 offload 字段严格为字面 `false` 时作透传例外，不能成为目标或启用释放。[WeiLinPromptUI](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/WeiLin-Comfyui-Tools-V52-FullPromptSelector/__init__.py)仅允许当前 QA 使用的纯文字路径：`auto_random` 严格为字面 `false`，`lora_str`、`temp_str`、`temp_lora_str`、`random_template` 四项明确为空，`positive` 及可选 `opt_text` 为非 JSON、无 `<wlr:` 的普通字面字符串，且不接 `opt_clip`、`opt_model`。链接文字可能在执行时产生 LoRA 标记，因此此例外不批准链接文字，也不能作为目标；其他输出节点继续拒绝。
 
@@ -95,13 +95,15 @@ A29 手阶段：原手部 YOLO 检测框已经纳入画面左侧裸脚区，SAM 
 
 ## 更新记录
 
+- 2026-12-26（清理退休工作流）：移除主仓内 16 份 Krea2/Anima/UAP 工作流、9 份对应模板、`build_uap_standalone_suite.py`、`merge_unified_workflow.py`、`validate_uap_workflow.py`、`layout_uap_workbench.py`、`simplify_anima_control.py`、`connect_standalone_krea2_control.py` 及相关 Krea2/Anima 脚本/测试/fixture；保留 MOSS 主流程、丝袜修复、反推、抠图、超分、释放显存与仅蒙版检测模板。详见 [清理说明](../changes/runtime-workflows/2026-12-26-retire-krea2-anima-uap.md)。
+
 - 2026-12-26：将 [MOSS_模块化生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json)（构建器 `build_moss_modular_workflow.py`）与 [MOSS_指令编辑_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_指令编辑_v1.json) 确立为 MOSS-First 主力生产与编辑流程；确认两者及 `生产扩展_丝袜纹理修复.json`（工作流与模板一致）均无 UAP 元数据污染，由 `tests/test_paths_and_skills.py` 守卫。详见 [MOSS-First 架构档案](moss.md) 与 [重构变更说明](../changes/runtime-moss/2026-12-26-moss-first-refactor.md)。
 
-- 2026-11-15：新增构建器 [build_uap_standalone_suite.py](../../../snapshot/runtime/production_tools/build_uap_standalone_suite.py) 与专项测试 [test_uap_standalone_suite.cjs](../../../snapshot/runtime/production_tools/test_uap_standalone_suite.cjs)，将日常套件拉齐为 8 个对等独立轻量 UAP 工作流：移除 [Krea2_精简生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/Krea2_精简生产_v1.json)（含[模板](../../../snapshot/runtime/production_tools/templates/Krea2_精简生产_v1.json)）的深度控制节点与子图（精简为 36 节点 / 47 连线 / 0 子图，保留原提示词、LoRA、底模与采样参数），从合集工作流独立拆分出 [工具_图片反推_提示词提取.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/工具_图片反推_提示词提取.json)（含[模板](../../../snapshot/runtime/production_tools/templates/工具_图片反推_提示词提取.json)，集成 PixAI / JoyCaption / 在线五模型三路反推），并为独立扩展 `04` / `06` / `08` / `09` 补齐完整 UAP 外壳与无重叠布局（已完成运行区限定部署、旧重复工作流归档及 Krea2 生图与 PixAI 反推实机 GPU 核验）。详见[本轮说明](../changes/runtime-workflows/2026-11-15-uap-standalone-workflow-suite.md)。
+- 2026-11-15（历史，已于 2026-12-26 清理）：曾新增构建器 `build_uap_standalone_suite.py` 与专项测试 `test_uap_standalone_suite.cjs`，将日常套件拉齐为 8 个对等独立轻量 UAP 工作流：移除 `Krea2_精简生产_v1.json`（含模板）的深度控制节点与子图（精简为 36 节点 / 47 连线 / 0 子图，保留原提示词、LoRA、底模与采样参数），从合集工作流独立拆分出 [工具_图片反推_提示词提取.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/工具_图片反推_提示词提取.json)（含[模板](../../../snapshot/runtime/production_tools/templates/工具_图片反推_提示词提取.json)，集成 PixAI / JoyCaption / 在线五模型三路反推），并为独立扩展 `04` / `06` / `08` / `09` 补齐完整 UAP 外壳与无重叠布局（已完成运行区限定部署、旧重复工作流归档及 Krea2 生图与 PixAI 反推实机 GPU 核验）。详见[本轮说明](../changes/runtime-workflows/2026-11-15-uap-standalone-workflow-suite.md)。
 
 - 2026-11-15：新增独立受控工作流 [MOSS_精简生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_精简生产_v1.json)（含[模板](../../../snapshot/runtime/production_tools/templates/MOSS_精简生产_v1.json)与构建器 [build_moss_workflow.py](../../../snapshot/runtime/production_tools/build_moss_workflow.py)），保持正式 `UAP统一生产工作台_v2.json` 零字节改动；物理断开 `#4 Lora Loader` 的 `clip` 输入（`#2 CLIPLoader` 直连 `#5` / `#6`，保留 `trigger_words`），统一采样步数 `40`、独立输出目录 `Production_MOSS/moss`，补齐 `extra.uap_workbench` 与 `extra.uap_model_contracts` 并通过实页切换与 40 步真实 GPU 生图验收。详见[本轮说明](../changes/runtime-workbench/2026-11-15-moss-uap-standalone-isolation.md)。
 
-- 2026-11-15：同步五分支精简版 `UAP统一生产工作台_v2.json`（`k2`、`ext04`、`ext05`、`ext06`、`ext07`，含模板）与独立 [Krea2_精简生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/Krea2_精简生产_v1.json)；补齐 `#1233`（`CR Prompt Text`）的 `"widget": {"name": "prompt"}` 元数据，恢复 `k2` 分支 24 个可选工具节点的默认 `mode = 2` 与全节点 `uap_default_mode`；将 Krea2 Depth 控制链（`#1187` 及 `#130163/#1160/#1161/#1159`）默认设为关闭，开箱纯文生图；将 `ext04`（UAP `#1234` 与独立 04 `#1`）已删底模替换为现存 `DarkDesire V3 Turbo UC BF16`，提示词、LoRA、种子与采样数值零改动。详见[本轮说明](../changes/runtime-workbench/2026-11-15-krea2-uap-prompt-and-workflow-sync.md)。
+- 2026-11-15（历史，已于 2026-12-26 清理）：同步五分支精简版 `UAP统一生产工作台_v2.json`（`k2`、`ext04`、`ext05`、`ext06`、`ext07`，含模板）与独立 `Krea2_精简生产_v1.json`；补齐 `#1233`（`CR Prompt Text`）的 `"widget": {"name": "prompt"}` 元数据，恢复 `k2` 分支 24 个可选工具节点的默认 `mode = 2` 与全节点 `uap_default_mode`；将 Krea2 Depth 控制链（`#1187` 及 `#130163/#1160/#1161/#1159`）默认设为关闭，开箱纯文生图；将 `ext04`（UAP `#1234` 与独立 04 `#1`）已删底模替换为现存 `DarkDesire V3 Turbo UC BF16`，提示词、LoRA、种子与采样数值零改动。详见[本轮说明](../changes/runtime-workbench/2026-11-15-krea2-uap-prompt-and-workflow-sync.md)。
 
 - 2026-10-13：修复独立 03 与对应模板的控制接线，参考图/VNCCS 经统一来源与可选擦线进入 Encode→Apply，保留原模型、提示词、种子和采样设置。17 项相关回归和实际原生出图核对通过，擦线直接控制图在蒙版支持域外零变化；原 Turbo 的服装与姿态质量限制、配套非 Turbo 的有限改善，以及旧 UAP K2 QA 提示词错误和 A1 高强度模糊分别记录。源验收当时未部署；随后仅两份 03 已部署，中性输入现场两例通过。见[本轮说明](../changes/runtime-workflows/2026-10-13-standalone-krea2-control-routing.md)、[源验收收据](../../receipts/control_erase_routing_repair_20261013.json)与[部署收据](../../receipts/control_erase_deployment_20261013.json)。
 

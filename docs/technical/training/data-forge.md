@@ -1,10 +1,12 @@
-# 角色黄金集与可续跑生成
+# 角色黄金集与可续跑生成（已退休）
 
-文档修订：2026-10-05.2。
+> 2026-12-26：`snapshot/runtime/character_lora_forge/` 已从主仓源码移除；受审查角色规格文字档案保留于 `docs/technical/archive/character_lora_forge/`。
 
-## 入口与实现链
+文档修订：2026-12-26。
 
-[forge.py](../../../snapshot/runtime/character_lora_forge/forge.py)是 CLI；[pipeline.py](../../../snapshot/runtime/character_lora_forge/character_forge/pipeline.py)实现计划、续跑、修复、评分与提升；[matrix.py](../../../snapshot/runtime/character_lora_forge/character_forge/matrix.py)产生可复现任务/种子；[workflow.py](../../../snapshot/runtime/character_lora_forge/character_forge/workflow.py)计算输出反向依赖闭包和绑定；[scoring.py](../../../snapshot/runtime/character_lora_forge/character_forge/scoring.py)与 `vlm.py` 区分技术评分和视觉语义审核。
+## 入口与实现链（历史）
+
+原 `forge.py` 是 CLI；原 `character_forge/pipeline.py` 实现计划、续跑、修复、评分与提升；原 `character_forge/matrix.py` 产生可复现任务/种子；原 `character_forge/workflow.py` 计算输出反向依赖闭包和绑定；原 `character_forge/scoring.py` 与 `vlm.py` 区分技术评分和视觉语义审核。
 
 流程为视觉身份契约 → 分层候选计划 → ComfyUI 队列生成 → 技术与可选 VLM 评分 → 人工审核 → 配额/差异检查 → caption 配对 → 黄金集。`machine_gold` 不自动等于最终训练集；续跑保留 prompt ID、seed、输入与拒绝原因，不能靠文件名重新推断身份。
 
@@ -30,11 +32,12 @@ VLM 评分会向所选服务发送候选与参考图片，必须属于当前授�
 
 ## 验证与接手
 
-[test_core.py](../../../snapshot/runtime/character_lora_forge/tests/test_core.py)与 [test_recovery_tools.py](../../../snapshot/runtime/character_lora_forge/tests/test_recovery_tools.py)提供工具级回归。[README](../../../snapshot/runtime/character_lora_forge/README.md)记录命令，但其中角色数量、推荐流程是当时基线；新角色不能照抄旧审美/年龄/配额设定。
+原 `tests/test_core.py` 与 `tests/test_recovery_tools.py` 曾提供工具级回归；原 `character_lora_forge/README.md` 记录历史命令，源码已于 2026-12-26 随退休清理移出主仓。
 
 日常先 doctor/plan，生成和外部评分需另有授权。原始图集与 caption、选择/淘汰 manifest 成组保留。不可重跑旧修复脚本覆盖后来的人审结果。
 
 ## 更新记录
 
+- 2026-12-26：将 `character_lora_forge/` 从主仓源码移除并登记退休前缀，从 `catalog.json` 移除 `training-data-forge`；历史归档继续保留。
 - 2026-10-05：将可复用生成、依赖闭包、评分/人审、恢复工具与真实图片资源分层登记；本轮未生成、上传图片或重建训练集。
 - 2026-10-05：接入 47/49 联合技术档案的实际链接与哈希核对结果；明确两份 Rosasha 硬链接原件仍在外部，未将目录引用当作图片/数据备份。

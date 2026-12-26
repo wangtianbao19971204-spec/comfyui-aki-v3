@@ -22,8 +22,7 @@
 | `ComfyUI/custom_nodes/ComfyUI-Danbooru-Browser-Import/` | 五站油猴脚本与工作台接收桥接 | [网页接入](technical/runtime/browser-import.md) |
 | `ComfyUI/user/default/workflows/` | 保存的完整工作流与内嵌子图 | [工作流](technical/runtime/workflows.md) |
 | `production_tools/` | 启动白名单、权威模板与构建/校验工具 | [工作流](technical/runtime/workflows.md) · [本体](technical/runtime/core.md) |
-| `character_lora_forge/` | 角色金图与训练数据维护工具 | [数据 Forge](technical/training/data-forge.md) |
-| `anima_lora_forge/` | Anima 训练与评估工具、训练器源码 | [LoRA Forge](technical/training/lora-forge.md) |
+| `character_lora_forge/`、`anima_lora_forge/`（已于 2026-12-26 退休移除） | 源码已移出主仓并列入退休前缀表；历史参考保留于 `docs/technical/archive/` | [训练工具（已退休）](technical/training/README.md) |
 | `qwen21_lab/`、`tools/` | 独立实验服务和辅助工具 | [独立服务](technical/runtime/independent-services.md) |
 | `remote_llm_guard/` | 从仓外配置读取鉴权的启动封装 | [远端 LLM](technical/operations/remote-llm.md) |
 | `benchmark_reports/source_update_flow/` | 资料导入与增量更新门禁 | [资料导入](technical/library/web-import.md) |

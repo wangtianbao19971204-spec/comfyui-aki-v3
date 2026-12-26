@@ -1,13 +1,15 @@
-# Anima 2.9B LoRA 运行时兼容
+# Anima 2.9B LoRA 运行时兼容（已退休）
 
-文档修订：2026-10-05.3；状态：已收到独立功能任务的部署、固定参数 A/B 与工作流强度判定交接。
+> 2026-12-26：`ComfyUI-Anima-2.9B-loraPatch`、`ComfyUI-Anima-LLLite`、`ComfyUI-Anima-LoRA-ControlNet-Patch` 及 `scripts/anima_control_cpu_acceptance.py` 已从主仓移除并登记至 `governance/retired-runtime-paths.json`；以下保留为历史收据说明。
+
+文档修订：2026-12-26；状态：已退休。
 
 2026-10-11 原版控制候选：a1 也迁入原生 LLLite 控制。CPU 验收使用实际 any-v2 权重增加 28 层逐块等值、40→28→40 共享权重状态切换及原版 28-block LoRA 透传检查；28 层基模不保留 2.9B 映射。Torch GPU 分配为 0，未采样。原版 GPU/画质与部署仍待执行，见[原版收据](../../receipts/anima_original_control_20261011.json)；下方旧 sdscripts 保留给原版的描述属于前一轮范围。
 
 
-2026-10-11 更新：统一 [LoRA/ControlNet 补丁](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LoRA-ControlNet-Patch/README.md)锁定 `b25ae637102f2358116fe419a409f0594f61245b`，8 份上游原件摘要见 `UPSTREAM.json`，未改上游代码。production / diagnostic / anima 白名单以统一补丁替代旧 LoRA-only 补丁，旧源码保留但不叠加加载。新增 [原生加载器](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LLLite/native_loader.py)直接读取现有 controlnet 目录，输出 MODEL_PATCH；只有原生 AnimaLLLiteApply 能获得 ControlNet 映射，旧 sdscripts 节点保留给原版流程。
+2026-10-11 更新（历史）：统一 LoRA/ControlNet 补丁（原 `ComfyUI-Anima-LoRA-ControlNet-Patch/README.md`）锁定 `b25ae637102f2358116fe419a409f0594f61245b`，8 份上游原件摘要见 `UPSTREAM.json`，未改上游代码。当时 production / diagnostic / anima 白名单以统一补丁替代旧 LoRA-only 补丁，旧源码保留但不叠加加载。原原生加载器（`ComfyUI-Anima-LLLite/native_loader.py`）直接读取现有 controlnet 目录，输出 MODEL_PATCH；只有原生 AnimaLLLiteApply 能获得 ControlNet 映射，旧 sdscripts 节点保留给原版流程。
 
-真实 any-v2 权重在 CPU 上完成 40 个区块逐项精确路由检查：28 个继承块应用对应模块，12 个新增块原样透传；原生 40-block LoRA 不再次转换，禁用补丁及非列表路径被加载器拒绝。工具为 [anima_control_cpu_acceptance.py](../../../scripts/anima_control_cpu_acceptance.py)，须显式给出权重目录和全新收据路径；它不采样，ComfyUI 的注意力能力探测仍可能初始化 CUDA。本轮 Torch GPU 分配为 0。
+真实 any-v2 权重在 CPU 上完成 40 个区块逐项精确路由检查：28 个继承块应用对应模块，12 个新增块原样透传；原生 40-block LoRA 不再次转换，禁用补丁及非列表路径被加载器拒绝。原工具为 `scripts/anima_control_cpu_acceptance.py`（已于 2026-12-26 移除），须显式给出权重目录和全新收据路径；它不采样，ComfyUI 的注意力能力探测仍可能初始化 CUDA。本轮 Torch GPU 分配为 0。
 
 后续用户授权的 GPU 验收已完成四种控制、擦线、原尺寸深度及 VNCCS 浏览器捕获实测，统一补丁已按 22 文件范围部署并重启。准确证据见 [新收据](../../receipts/anima_control_gpu_deployment_20261011.json)；当前实测 LoRA 栈为空，不借用 10 月 5 日历史 A/B 认证新补丁的任意 LoRA 画质。 上游还支持其他层数/方向，本轮只验收 28→40 的 2.9B 用例。禁用变量改为 `ANIMA_COMPAT_LORA_REMAP` / `ANIMA_COMPAT_CONTROLNET_REMAP`；旧 `ANIMA_LORA_REMAP` 不控制新补丁。回滚必须成组恢复白名单、节点源码和四份工作流，不能只关新补丁后继续执行新控制图。详情见 [简化变更](../changes/runtime-workflows/2026-10-11-anima-control.md)与 [收据](../../receipts/anima_control_simple_20261011.json)。
 
@@ -15,7 +17,7 @@
 
 独立任务“探索 Anima 2.9B LoRA Patch”在本轮整理期间，按用户请求将原版 28-block LoRA 的层映射适配到 40-block Anima 2.9B。其新增源码/配置与运行部署，不属于旧 `f1e61294` 冻结包；不能用旧包 PASS 宣称新补丁已验收。
 
-接手入口为 [补丁实现](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-2.9B-loraPatch/__init__.py)、[上游说明](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-2.9B-loraPatch/README.md)、[profiles.json](../../../snapshot/runtime/production_tools/profiles.json)与 [部署/验收收据](../../receipts/anima29_lorapatch_20261005.json)。7 份上游文件锁定提交 `045f240210b52037e6dd3d8328d776463fe54b96`；仅 production / diagnostic / anima 三档加入白名单。没有另建第二个 Git。
+历史接手入口为原 `ComfyUI-Anima-2.9B-loraPatch/__init__.py` 与 `README.md`（均已于 2026-12-26 移除）、[profiles.json](../../../snapshot/runtime/production_tools/profiles.json)与 [部署/验收收据](../../receipts/anima29_lorapatch_20261005.json)。7 份上游文件锁定提交 `045f240210b52037e6dd3d8328d776463fe54b96`；当时仅 production / diagnostic / anima 三档加入白名单。没有另建第二个 Git。
 
 ## 技术边界
 
@@ -41,6 +43,7 @@
 
 ## 更新记录
 
+- 2026-12-26：移除三个 Anima 兼容插件与 `scripts/anima_control_cpu_acceptance.py` 并登记退休前缀，从 `catalog.json` 移除 `training-anima-compat`；历史收据保留。
 - 2026-10-05 追加强度判定：以推荐流实际使用的四条 LoRA 做 1.0 / 0.7 / 0.5 固定 seed 对照，判定默认强度无需下调，并撤回先前的 0.6 建议；推荐流无需结构性修正。见 [强度对照收据](../../receipts/anima29_lorapatch_production_lora_strength_20261005.json)。
 
 - 2026-10-05 追加交接：[原版 Anima 回归收据](../../receipts/anima29_lorapatch_original_anima_check_20261005.json)记录选定 28-block 模型/两个 LoRA 的开关对照像素完全相同，以及选定 2.9B 的重映射变化；整理任务复核了 5 份输出文件 SHA。该结论限于记录中的模型、LoRA 和采样参数，不泛化为所有模型/稀疏键零风险；服务 PID 也仅是收据当时值。

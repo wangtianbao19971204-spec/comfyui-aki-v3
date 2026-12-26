@@ -1,6 +1,6 @@
 # 工作台 UI、主题与交互
 
-文档修订：2026-11-15。
+文档修订：2026-12-26。
 
 
 2026-10-11 更新：原 `anima_control.js` 曾给 UAP 2.9B 提供参考图、四种控制方式、强度和最终预览；高级区保留擦线、分辨率、时段、权重与子图入口。直接编辑子图原节点，异步上传检查当前图/分支/节点身份。擦线旁路同时静音内部输出节点，保存原 mode 后再恢复，防止不用擦线仍读遮罩/导出图片。原生菜单 API 导出及保存重载已在独立 CPU 页面核验；原控件测试 `test_anima_control.cjs` 的范围与限制见 [收据](../../receipts/anima_control_simple_20261011.json)。后续 GPU 实测补齐最终预览目标与原生输出缓存刷新，已按限定范围部署并重启；见 [GPU/部署收据](../../receipts/anima_control_gpu_deployment_20261011.json)。深度模式建议关闭擦线，原默认值保留。
@@ -19,11 +19,13 @@
 
 ## 验证与限制
 
-基础回归：[test_uap_navigation.cjs](../../../snapshot/runtime/production_tools/test_uap_navigation.cjs)、[test_uap_daily_controls.cjs](../../../snapshot/runtime/production_tools/test_uap_daily_controls.cjs)、[test_uap_compact_widgets.cjs](../../../snapshot/runtime/production_tools/test_uap_compact_widgets.cjs)。历史 [动漫 UI 交付](../../../snapshot/evidence/20261005_workbench_anime_polish/REPORT.txt)与 [工作流交互交付](../../../snapshot/evidence/20261005_workflow_product_repair/REPORT.txt)分别记录具体覆盖。
+基础回归：原 `test_uap_navigation.cjs`、`test_uap_daily_controls.cjs`、`test_uap_compact_widgets.cjs`、`test_uap_standalone_suite.cjs` 与 `test_control_switches.cjs` 随 UAP/Krea2 工作流于 2026-12-26 移除（历史记录保留于 Git 提交历史）。历史 [动漫 UI 交付](../../../snapshot/evidence/20261005_workbench_anime_polish/REPORT.txt)与 [工作流交互交付](../../../snapshot/evidence/20261005_workflow_product_repair/REPORT.txt)分别记录具体覆盖。
 
 修改后用全新页面核对实际 served 文件和磁盘 SHA，检查主题、窄屏、键盘、焦点与提示词保持性。模拟 composition/事件不是物理 IME；浏览器拦截入队不等于 GPU 推理，历史测试数量不是今天自动通过的证明。
 
 ## 更新记录
+
+- 2026-12-26：清理已退休的 UAP/Krea2/Anima 布局与验收脚本（`UAP统一工作台说明.md`、`layout_uap_workbench.py`、`tighten_uap_widgets.py`、`arrange_uap_daily_controls.py`、`test_uap_*.cjs`、`test_control_switches.cjs`）；保留 `ComfyUI-Unified-Prompt-Workbench/` 源码目录供 `library-*` 与数据库契约测试引用。详见 [清理说明](../changes/runtime-workbench/2026-12-26-retire-krea2-anima-uap.md)。
 
 - 2026-11-15：升级 `repair_workflow.js` 为 8 个对等独立轻量 UAP 工作流统一提供 `@workflow:<id>` 原生多标签互跳菜单及 `@main` 退休无损回退；在 `uap_daily_controls.js` 为所有含启用 `LoadImage` 的独立流程新增「输入图片」下拉选择与「上传图片」控件；在 `task_activity.js` 与 `runtime_controls.js` 支持纯反推工作流默认激活「提示词反推」页签、「运行当前反推任务」直接入队及 `#1233` 草稿框追加；在 `uap_erase_ui_v2.js`、`workbench_shell.js` 对 `depthControl: false` 的精简 Krea2 抑制缺失控制回退报错卡片与擦线按钮（已完成运行区热部署及 8 流程实页切换与 GPU 核验）。详见[本轮说明](../changes/runtime-workflows/2026-11-15-uap-standalone-workflow-suite.md)。
 

@@ -1,7 +1,0 @@
-.venv/
-vendor/
-__pycache__/
-*.pyc
-runs/*
-!runs/.gitkeep
-

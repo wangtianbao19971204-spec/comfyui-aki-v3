@@ -27,8 +27,8 @@ ComfyUI 相关修改的唯一开发入口是 `maintenance/comfyui/`，本机为 
 | 独立只读提示词库服务（8788） | [prompt_library_server.py](../snapshot/runtime/production_tools/prompt_library_server.py)（`mode=ro` + `PRAGMA query_only=ON`，配合 8787 知识站） |
 | 4 档启动白名单与入口 | [profiles.json](../snapshot/runtime/production_tools/profiles.json)（`production` / `moss-minimal` / `diagnostic` / `maintenance`）、[launch.py](../snapshot/runtime/production_tools/launch.py)、运行根启动 CMD |
 | 丝袜纹理、网页桥接与 PixAI | [丝袜纹理修复](../snapshot/runtime/ComfyUI/user/default/workflows/生产扩展_丝袜纹理修复.json)、[网页接入](technical/runtime/browser-import.md)、[PixAI](technical/runtime/pixai.md) |
-| 历史工作台与旧 UAP 流程 | `ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/`、[UAP统一生产工作台_v2.json](../snapshot/runtime/ComfyUI/user/default/workflows/UAP统一生产工作台_v2.json)；保留作追溯与历史对照，不与独立 `comfyui-lora-manager` 同配启用 |
-| 数据集与训练 | `character_lora_forge/`、`anima_lora_forge/`；见[训练工具](technical/training/README.md) |
+| 历史工作台（已停用 UAP 工作流） | `ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/`（仍供 `library-*` 与 DB 契约测试引用，不与独立 `comfyui-lora-manager` 同配启用）；UAP/Anima/Krea2 工作流与脚本已于 2026-12-26 清理 |
+| 数据集与训练（已退休） | `character_lora_forge/`、`anima_lora_forge/` 及 6 个 Krea2/Anima 插件已于 2026-12-26 移出主仓源码；历史文字档案保留于 [docs/technical/archive/](technical/archive/README.md)，说明见[训练工具（已退休）](technical/training/README.md) |
 | 独立服务与运维工具 | `qwen21_lab/`、`tools/`、`remote_llm_guard/`；主仓 `scripts/backup_online_dbs.py`、`scripts/weekly_health_audit.py`、`scripts/cold_archive_cross_disk.ps1` |
 
 ## 在线数据库与历史 Git 检查点

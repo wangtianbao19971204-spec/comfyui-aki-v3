@@ -1,18 +1,20 @@
-# Anima LoRA 训练与候选发布
+# Anima LoRA 训练与候选发布（已退休）
 
-文档修订：2026-10-07.1。
+> 2026-12-26：`snapshot/runtime/anima_lora_forge/` 已从主仓源码移除；受审查的 profile/发布文字档案保留于 `docs/technical/archive/anima_lora_forge/`。
 
-## 入口和实现
+文档修订：2026-12-26。
 
-[anima_lora.py](../../../snapshot/runtime/anima_lora_forge/anima_lora.py)提供 doctor/prepare/command/status/train/submit；[core.py](../../../snapshot/runtime/anima_lora_forge/anima_lora_forge/core.py)完成 profile 加载、配对/重复/尺寸扫描、模型/GPU 预检、dataset TOML、训练命令、运行清单和隔离训练器接入。[新角色模板](../../../snapshot/runtime/anima_lora_forge/templates/new_character.profile.json)是复用起点。
+## 入口和实现（历史）
+
+原 `anima_lora.py` 提供 doctor/prepare/command/status/train/submit；原 `anima_lora_forge/core.py` 完成 profile 加载、配对/重复/尺寸扫描、模型/GPU 预检、dataset TOML、训练命令、运行清单和隔离训练器接入；原 `templates/new_character.profile.json` 为历史复用起点。
 
 与 ComfyUI 的 Python 环境分离，使用已登记 SD-Trainer/sd-scripts。prepare 产生不可变运行配置，不等于已经训练；新角色模板的执行开关默认锁定，历史 profile 不保证全部锁定，实际 train/submit 必须显式授权。暂存数据使用硬链接或复制，不移动原始黄金集。
 
 ## 训练与评估契约
 
-训练器的 [sample_prompts.txt](../../../snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/config/sample_prompts.txt) 是旧 CLI 引用的公共采样示例；现行 Forge 仍在每次准备时生成自己的采样提示词。GUI 的 `assets/config.json` 是可变本机状态，另提供[空状态示例](../../../examples/plugin-settings/README.md)，不复制现场原件。
+原训练器的 `vendor/sd-trainer/SD-Trainer/config/sample_prompts.txt` 是旧 CLI 引用的公共采样示例；现行 Forge 仍在每次准备时生成自己的采样提示词。GUI 的 `assets/config.json` 是可变本机状态，另提供[空状态示例](../../../examples/plugin-settings/README.md)，不复制现场原件。
 
-内层 trainer 源码外的 Windows 配套也已补齐：10 个启动/更新 BAT 和 [整合包说明](../../../snapshot/runtime/anima_lora_forge/vendor/sd-trainer/README.txt)，精确文件与哈希见 [11 文件补源登记](../../../governance/trainer-portable-source-import.json)。[便携启动入口](../../../snapshot/runtime/anima_lora_forge/vendor/sd-trainer/run_gui_portable.bat)及更新脚本只备份其现有实现；不自动运行、下载或原地更新。以后第三方源码更新仍先经唯一主 Git 审查，不能从运行安装包绕过主仓维护。
+内层 trainer 源码外的 Windows 配套曾补齐 10 个启动/更新 BAT 和整合包说明（`vendor/sd-trainer/README.txt`），精确文件与哈希见 [11 文件补源登记](../../../governance/trainer-portable-source-import.json)；源码已于 2026-12-26 随 `anima_lora_forge/` 移出主仓。
 
 先检查触发词、图文配对、形态/服装分布和精确重复，再做冒烟/校准。模型架构、训练对象、rank/alpha、学习率、步数、timestep/flow shift、面积桶、精度与 caption 策略都进入 profile 快照。
 
@@ -40,10 +42,11 @@
 
 ## 验证
 
-[test_core.py](../../../snapshot/runtime/anima_lora_forge/tests/test_core.py)验证可复用工具逻辑；真实训练需独立 GPU 日志、模型/数据哈希与逐图评估。训练监控端口、进程及 Loss 是运行时事实，不写成永远有效的版本状态。
+原 `anima_lora_forge/tests/test_core.py` 曾验证可复用工具逻辑（源码已于 2026-12-26 移出主仓）；真实训练需独立 GPU 日志、模型/数据哈希与逐图评估。训练监控端口、进程及 Loss 是运行时事实，不写成永远有效的版本状态。
 
 ## 更新记录
 
+- 2026-12-26：将 `anima_lora_forge/` 从主仓源码移除、自 `governance/runtime-support.json` 移除其 6 项公开支持条目并从 `catalog.json` 移除 `training-lora-forge`；历史归档继续保留。
 - 2026-10-07：补旧 CLI 引用的公共 `config/sample_prompts.txt`，另以空状态示例说明可变 GUI 配置；不导入本机 `assets/config.json`，不改变现行 Forge 采样提示词或启动训练。原字节与精确路径门禁纳入[完整性复核](../changes/operations-source-of-truth/2026-10-07-completeness-recheck.md)。
 
 - 2026-10-07：两个现存 Anima 2.9B profile 的 `models.dit` 相对路径随底模规范位置更新；原训练 release／resume 副本路径、数据集、参数和历史输出保留，未提交训练任务。运行 profile 原件与具体变更留在仓外迁移证据，公开范围见[标准化收据](../../receipts/model_standardization_20261007.json)。

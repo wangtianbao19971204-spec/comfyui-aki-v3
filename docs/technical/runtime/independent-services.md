@@ -1,6 +1,6 @@
 # 独立实验实例与本地辅助工具
 
-文档修订：2026-10-07.1。本文补上此前只在项目地图里一句话带过的部分：独立 Qwen 实验实例、`tools/` 辅助脚本和运行根启动入口。它们都不是生产 8188 服务的一部分。
+文档修订：2026-12-26。本文补上此前只在项目地图里一句话带过的部分：独立 Qwen 实验实例、`tools/` 辅助脚本和运行根启动入口。它们都不是生产 8188 服务的一部分。
 
 ## 职责与边界
 
@@ -34,8 +34,8 @@
 | `启动_ComfyUI_生产.cmd` | `launch.py production --memory-mode original --preview-method auto --cuda-malloc --reserve-vram 4` |
 | `启动_ComfyUI_轻量.cmd` | `launch.py lean` |
 | `启动_ComfyUI_诊断.cmd` | `launch.py diagnostic` |
-| `启动_ComfyUI_Anima.cmd` | `launch.py anima` |
-| `启动_ComfyUI_Krea2.cmd` | `launch.py krea` |
+| `启动_ComfyUI_Anima.cmd`（已于 2026-12-26 移除） | 原 `launch.py anima` |
+| `启动_ComfyUI_Krea2.cmd`（已于 2026-12-26 移除） | 原 `launch.py krea` |
 | `停止_ComfyUI_生产.cmd` | `launch.py --stop`（先核对进程身份与空队列，不匹配就拒绝） |
 | `测试_远端LLM心跳.bat` | `remote_llm_guard/launcher.py heartbeat`，前台运行，Ctrl+C 只停测试客户端 |
 | `启动_绘世_自动唤醒远端LLM.bat` | `remote_llm_guard/launcher.py start`，配置读仓外 `private-config/remote-llm/config.json` |
@@ -51,6 +51,8 @@
 本文描述的是源码与现场记录，**不是冷启动或出图验收**。独立实例、llama.cpp 服务和两条 BAT 都没有在本次维护中被重新启动或重跑。使用前按各自入口单独验收，并注意独立实例、llama.cpp 与生产 8188 会同时占用显存。
 
 ## 更新记录
+
+- 2026-12-26：移除已退休的 `启动_ComfyUI_Anima.cmd` 与 `启动_ComfyUI_Krea2.cmd` 两个运行根启动入口并登记至 `governance/retired-runtime-paths.json`。详见 [清理说明](../changes/runtime-independent-services/2026-12-26-retire-krea2-anima-uap.md)。
 
 - 2026-10-07：补独立 Qwen 本体的 11 份 `models/configs/*.yaml` 架构原件，精确路径捕获和导入，不收模型权重或目录邻居。新增文件与生产本体配套一并作字节保真和安全边界检查；见[内容补齐复核](../changes/operations-source-of-truth/2026-10-07-completeness-recheck.md)。未启动独立实例、安装环境或提交 GPU 任务。
 

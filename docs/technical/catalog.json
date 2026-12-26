@@ -211,19 +211,14 @@
         "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/ComfyUI-Danbooru-Gallery-V50-GalleryOnly/js/quick_group_navigation/uap_daily_controls.js"
       ],
       "tests": [
-        "snapshot/runtime/production_tools/test_uap_navigation.cjs",
-        "snapshot/runtime/production_tools/test_uap_daily_controls.cjs",
-        "snapshot/runtime/production_tools/test_uap_compact_widgets.cjs",
         "docs/technical/archive/benchmark_reports/2026-10-04_part_refinement_pipeline/runs/20261005_workbench_anime_polish/test_candidate.cjs",
         "docs/technical/archive/benchmark_reports/2026-10-02_workbench_hourly/runs/20261002_214157/browser_measurement.js",
         "docs/technical/archive/benchmark_reports/2026-10-02_workbench_hourly/runs/20261002_214157/lifecycle_collector.js",
         "snapshot/runtime/production_tools/test_stocking_workflow.cjs",
-        "snapshot/runtime/production_tools/test_control_switches.cjs",
         "snapshot/runtime/production_tools/test_model_quick_switch.cjs",
         "snapshot/runtime/production_tools/test_workspace_mount.cjs",
         "snapshot/runtime/production_tools/test_run_controls.cjs",
         "snapshot/runtime/production_tools/test_moss_workflow.cjs",
-        "snapshot/runtime/production_tools/test_uap_standalone_suite.cjs",
         "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/scripts/uap_rewrite_guard.py"
       ],
       "evidence": [
@@ -244,55 +239,31 @@
       "watch": [
         "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/web/",
         "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/scripts/",
-        "snapshot/runtime/production_tools/UAP统一工作台说明.md",
-        "snapshot/runtime/production_tools/layout_uap_workbench.py",
-        "snapshot/runtime/production_tools/tighten_uap_widgets.py",
-        "snapshot/runtime/production_tools/arrange_uap_daily_controls.py",
-        "snapshot/runtime/production_tools/test_uap_navigation.cjs",
-        "snapshot/runtime/production_tools/test_uap_daily_controls.cjs",
-        "snapshot/runtime/production_tools/test_uap_compact_widgets.cjs",
         "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/ComfyUI-Danbooru-Gallery-V50-GalleryOnly/js/quick_group_navigation/uap_workbench.js",
         "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/ComfyUI-Danbooru-Gallery-V50-GalleryOnly/js/quick_group_navigation/uap_daily_controls.js",
-        "snapshot/runtime/production_tools/test_anima_control.cjs",
-        "snapshot/runtime/production_tools/test_control_switches.cjs",
         "snapshot/runtime/production_tools/test_model_quick_switch.cjs",
         "snapshot/runtime/production_tools/test_workspace_mount.cjs",
         "snapshot/runtime/production_tools/test_run_controls.cjs",
-        "snapshot/runtime/production_tools/test_moss_workflow.cjs",
-        "snapshot/runtime/production_tools/test_uap_standalone_suite.cjs"
+        "snapshot/runtime/production_tools/test_moss_workflow.cjs"
       ],
       "examples": [
-        "snapshot/runtime/ComfyUI/user/default/workflows/UAP统一生产工作台_v2.json",
-        "snapshot/runtime/production_tools/UAP统一工作台说明.md"
+        "snapshot/runtime/ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json",
+        "docs/technical/runtime/workbench.md"
       ]
     },
     {
       "id": "runtime-workflows",
       "document": "docs/technical/runtime/workflows.md",
       "implementation": [
-        "snapshot/runtime/ComfyUI/user/default/workflows/UAP统一生产工作台_v2.json",
-        "snapshot/runtime/production_tools/templates/UAP统一生产工作台_v2.json",
-        "snapshot/runtime/ComfyUI/user/default/workflows/Krea2_精简生产_v1.json",
-        "snapshot/runtime/ComfyUI/user/default/workflows/生产扩展_04_Krea2_指令编辑.json",
-        "snapshot/runtime/production_tools/templates/生产扩展_04_Krea2_指令编辑.json",
-        "snapshot/runtime/production_tools/merge_unified_workflow.py",
-        "snapshot/runtime/production_tools/validate_uap_workflow.py",
         "snapshot/runtime/production_tools/analyze_workflow_dependencies.py",
         "docs/technical/archive/benchmark_reports/2026-10-04_full_workflow_review/build_component_catalog.py",
-        "snapshot/runtime/production_tools/layout_uap_workbench.py",
         "scripts/native_workflow_acceptance.py",
         "snapshot/runtime/production_tools/build_stocking_workflow.py",
         "snapshot/runtime/production_tools/templates/生产扩展_丝袜纹理修复.json",
         "snapshot/runtime/ComfyUI/user/default/workflows/生产扩展_丝袜纹理修复.json",
-        "snapshot/runtime/production_tools/simplify_anima_control.py",
-        "snapshot/runtime/production_tools/connect_standalone_krea2_control.py",
-        "snapshot/runtime/ComfyUI/user/default/workflows/生产套件_03_Krea2_一体化生产_v2.json",
-        "snapshot/runtime/production_tools/templates/生产套件_03_Krea2_一体化生产_v2.json",
         "snapshot/runtime/production_tools/build_moss_workflow.py",
         "snapshot/runtime/production_tools/templates/MOSS_精简生产_v1.json",
         "snapshot/runtime/ComfyUI/user/default/workflows/MOSS_精简生产_v1.json",
-        "snapshot/runtime/production_tools/build_uap_standalone_suite.py",
-        "snapshot/runtime/production_tools/templates/Krea2_精简生产_v1.json",
         "snapshot/runtime/ComfyUI/user/default/workflows/工具_图片反推_提示词提取.json",
         "snapshot/runtime/production_tools/templates/工具_图片反推_提示词提取.json",
         "snapshot/runtime/ComfyUI/user/default/workflows/生产扩展_06_透明素材_抠图导出.json",
@@ -306,17 +277,12 @@
         "snapshot/runtime/production_tools/build_moss_modular_workflow.py"
       ],
       "tests": [
-        "snapshot/runtime/production_tools/validate_uap_workflow.py",
         "docs/technical/archive/benchmark_reports/2026-10-04_part_refinement_pipeline/runs/20261005_workflow_product_repair/test_structure.py",
         "docs/technical/archive/benchmark_reports/2026-10-04_part_refinement_pipeline/runs/20261005_workflow_product_repair/test_candidate.cjs",
         "docs/technical/archive/benchmark_reports/2026-10-04_part_refinement_pipeline/runs/20261005_native_e2e_acceptance/acceptance.py",
-        "snapshot/runtime/production_tools/test_uap_browser_retirement.py",
         "tests/test_native_workflow_acceptance.py",
         "snapshot/runtime/production_tools/test_stocking_workflow.cjs",
-        "tests/test_anima_control_workflow.py",
-        "tests/test_standalone_krea2_control_workflow.py",
         "snapshot/runtime/production_tools/test_moss_workflow.cjs",
-        "snapshot/runtime/production_tools/test_uap_standalone_suite.cjs",
         "tests/test_paths_and_skills.py"
       ],
       "evidence": [
@@ -346,33 +312,20 @@
       "watch": [
         "snapshot/runtime/ComfyUI/user/default/workflows/",
         "snapshot/runtime/production_tools/templates/",
-        "snapshot/runtime/production_tools/merge_unified_workflow.py",
-        "snapshot/runtime/production_tools/validate_uap_workflow.py",
         "snapshot/runtime/production_tools/analyze_workflow_dependencies.py",
-        "snapshot/runtime/production_tools/layout_uap_workbench.py",
-        "snapshot/runtime/production_tools/test_uap_browser_retirement.py",
         "scripts/native_workflow_acceptance.py",
         "tests/test_native_workflow_acceptance.py",
         "snapshot/runtime/production_tools/build_stocking_workflow.py",
         "snapshot/runtime/production_tools/test_stocking_workflow.cjs",
-        "snapshot/runtime/production_tools/simplify_anima_control.py",
-        "tests/test_anima_control_workflow.py",
-        "tests/fixtures/anima_control_before.json",
-        "snapshot/runtime/production_tools/connect_standalone_krea2_control.py",
-        "tests/test_standalone_krea2_control_workflow.py",
-        "tests/fixtures/krea2_control_before.json",
         "snapshot/runtime/production_tools/build_moss_workflow.py",
-        "snapshot/runtime/production_tools/test_moss_workflow.cjs",
-        "snapshot/runtime/production_tools/build_uap_standalone_suite.py",
-        "snapshot/runtime/production_tools/test_uap_standalone_suite.cjs"
+        "snapshot/runtime/production_tools/test_moss_workflow.cjs"
       ],
       "examples": [
-        "snapshot/runtime/production_tools/templates/UAP统一生产工作台_v2.json",
         "snapshot/runtime/production_tools/templates/生产扩展_丝袜纹理修复.json",
-        "snapshot/runtime/production_tools/templates/生产套件_03_Krea2_一体化生产_v2.json",
         "snapshot/runtime/production_tools/templates/MOSS_精简生产_v1.json",
-        "snapshot/runtime/production_tools/templates/Krea2_精简生产_v1.json",
-        "snapshot/runtime/production_tools/templates/工具_图片反推_提示词提取.json"
+        "snapshot/runtime/production_tools/templates/工具_图片反推_提示词提取.json",
+        "snapshot/runtime/production_tools/templates/MOSS_模块化生产_v1.json",
+        "snapshot/runtime/production_tools/templates/MOSS_指令编辑_v1.json"
       ]
     },
     {
@@ -497,8 +450,6 @@
         "snapshot/runtime/启动_ComfyUI_生产.cmd",
         "snapshot/runtime/启动_ComfyUI_轻量.cmd",
         "snapshot/runtime/启动_ComfyUI_诊断.cmd",
-        "snapshot/runtime/启动_ComfyUI_Anima.cmd",
-        "snapshot/runtime/启动_ComfyUI_Krea2.cmd",
         "snapshot/runtime/停止_ComfyUI_生产.cmd",
         "snapshot/runtime/测试_远端LLM心跳.bat",
         "snapshot/runtime/启动_绘世_自动唤醒远端LLM.bat"
@@ -716,140 +667,6 @@
       "examples": [
         "examples/external-assets/annotations.example.json",
         "examples/external-assets/preview.example.svg"
-      ]
-    },
-    {
-      "id": "training-data-forge",
-      "document": "docs/technical/training/data-forge.md",
-      "implementation": [
-        "snapshot/runtime/character_lora_forge/forge.py",
-        "snapshot/runtime/character_lora_forge/character_forge/pipeline.py",
-        "snapshot/runtime/character_lora_forge/character_forge/matrix.py",
-        "snapshot/runtime/character_lora_forge/character_forge/workflow.py",
-        "snapshot/runtime/character_lora_forge/character_forge/scoring.py",
-        "snapshot/runtime/character_lora_forge/character_forge/vlm.py",
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/character.json",
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/selection_campaign_20x200_plan.json",
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/01_visual_spec/visual_spec.json",
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/01_visual_spec/dual_form_base_spec.json"
-      ],
-      "tests": [
-        "snapshot/runtime/character_lora_forge/tests/test_core.py",
-        "snapshot/runtime/character_lora_forge/tests/test_recovery_tools.py"
-      ],
-      "evidence": [
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/gold_package_plan.md",
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/gold_selection_strategy_review_20260818.md",
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/01_visual_spec/form_outfit_separation_matrix_20260818.md",
-        "docs/technical/archive/character_lora_forge/characters/alicia_bell/01_visual_spec/split_lora_contract_20260822.md",
-        "docs/technical/archive/character_lora_forge/characters/rosasha/README.md"
-      ],
-      "acceptance": "checked-source",
-      "watch": [
-        "snapshot/runtime/character_lora_forge/"
-      ],
-      "examples": [
-        "examples/external-assets/annotations.example.json",
-        "snapshot/runtime/character_lora_forge/README.md"
-      ]
-    },
-    {
-      "id": "training-lora-forge",
-      "document": "docs/technical/training/lora-forge.md",
-      "implementation": [
-        "snapshot/runtime/anima_lora_forge/anima_lora.py",
-        "snapshot/runtime/anima_lora_forge/anima_lora_forge/core.py",
-        "snapshot/runtime/anima_lora_forge/templates/new_character.profile.json",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/vendor/sd-scripts/anima_train_network.py",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/vendor/sd-scripts/library/anima_models.py",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/vendor/sd-scripts/library/anima_train_utils.py",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/vendor/sd-scripts/configs/qwen3_06b/config.json",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/vendor/sd-scripts/configs/t5_old/config.json",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/scripts/dev/COMMIT_ID",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/scripts/stable/COMMIT_ID",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/scripts/portable/UPDATER_VERSION",
-        "docs/technical/archive/anima_lora_forge/profiles/rosasha_smoke.json",
-        "docs/technical/archive/anima_lora_forge/profiles/rosasha_calibration_400.json",
-        "docs/technical/archive/anima_lora_forge/profiles/rosasha.json",
-        "docs/technical/archive/anima_lora_forge/profiles/alicia_bell_smoke.json",
-        "docs/technical/archive/anima_lora_forge/profiles/alicia_bell_calibration_400.json",
-        "docs/technical/archive/anima_lora_forge/profiles/alicia_bell_ordinary_400.json",
-        "docs/technical/archive/anima_lora_forge/profiles/alicia_bell_morning_star_400.json",
-        "docs/technical/archive/anima_lora_forge/profiles/alicia_bell_morning_star_anima29_400.json",
-        "docs/technical/archive/anima_lora_forge/profiles/alicia_bell_morning_star_v3_bow_bundle_stress_80.json",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/Download-Anima-Model.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/Fix-Portable-Bats.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/install_xformers.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/README.txt",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/run_gui_portable.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/run_gui.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/Update-SD-Trainer-Release.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/Update-SD-Trainer.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/update/update_dependencies.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/update/update_from_release.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/update/update_sd_trainer.bat",
-        "snapshot/runtime/anima_lora_forge/vendor/sd-trainer/SD-Trainer/config/sample_prompts.txt"
-      ],
-      "tests": [
-        "snapshot/runtime/anima_lora_forge/tests/test_core.py"
-      ],
-      "evidence": [
-        "docs/technical/archive/anima_lora_forge/releases/rosasha_anima_r32_v1/README.md",
-        "docs/technical/archive/anima_lora_forge/releases/rosasha_anima_r32_v1/evaluation_report.md",
-        "docs/technical/archive/anima_lora_forge/releases/rosasha_anima_r32_v1/prompt_pack.txt",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_ordinary_anima_r32_v1/README.md",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_ordinary_anima_r32_v1/evaluation_report.md",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_ordinary_anima_r32_v1/prompt_pack.txt",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_ordinary_anima_r32_v1/weight_audit.json",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima_r32_v1/README.md",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima_r32_v1/evaluation_report.md",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima_r32_v1/prompt_pack.txt",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima_r32_v1/weight_audit.json",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima29_r32_v1/README.md",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima29_r32_v1/evaluation_report.md",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima29_r32_v1/prompt_pack.txt",
-        "docs/technical/archive/anima_lora_forge/releases/alicia_bell_morning_star_anima29_r32_v1/weight_audit.json"
-      ],
-      "acceptance": "checked-source",
-      "watch": [
-        "snapshot/runtime/anima_lora_forge/"
-      ],
-      "examples": [
-        "snapshot/runtime/anima_lora_forge/templates/new_character.profile.json",
-        "examples/plugin-settings/sd-trainer-state.example.json"
-      ]
-    },
-    {
-      "id": "training-anima-compat",
-      "document": "docs/technical/training/anima-compat.md",
-      "implementation": [
-        "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-2.9B-loraPatch/__init__.py",
-        "snapshot/runtime/production_tools/profiles.json",
-        "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LoRA-ControlNet-Patch/__init__.py",
-        "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LLLite/native_loader.py",
-        "scripts/anima_control_cpu_acceptance.py"
-      ],
-      "tests": [
-        "scripts/anima_control_cpu_acceptance.py"
-      ],
-      "evidence": [
-        "docs/receipts/anima29_lorapatch_20261005.json",
-        "docs/receipts/anima29_lorapatch_original_anima_check_20261005.json",
-        "docs/receipts/anima29_lorapatch_production_lora_strength_20261005.json",
-        "docs/receipts/anima_control_simple_20261011.json",
-        "docs/receipts/anima_control_gpu_deployment_20261011.json",
-        "docs/receipts/anima_original_control_20261011.json",
-        "docs/receipts/anima_original_control_gpu_20261011.json"
-      ],
-      "acceptance": "historical",
-      "watch": [
-        "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-2.9B-loraPatch/",
-        "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LoRA-ControlNet-Patch/",
-        "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LLLite/",
-        "scripts/anima_control_cpu_acceptance.py"
-      ],
-      "examples": [
-        "snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-2.9B-loraPatch/README.md"
       ]
     },
     {
