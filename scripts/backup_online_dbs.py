@@ -120,7 +120,10 @@ def discover_sources(runtime_root: Path, local_root: Path) -> tuple[list[dict[st
         },
         {
             "key": "gallery_tags_cache.db",
-            "source": legacy_gallery_cache,
+            "source": _pick_first_existing(
+                online_prompt / "gallery_tags_cache.db",
+                legacy_gallery_cache,
+            ),
             "target_rel": "gallery_tags_cache.db",
         },
         {

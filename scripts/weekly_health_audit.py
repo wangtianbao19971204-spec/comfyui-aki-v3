@@ -119,6 +119,7 @@ def _collect_sqlite_targets(runtime_root: Path, local_root: Path) -> list[Path]:
             "userdatas_zh_CN_tags.db",
             "userdatas_zh_CN_danbooru.db",
             "userdatas_zh_CN_history.db",
+            "gallery_tags_cache.db",
             "prompt_selector/cache/tag_search.v1.db",
         ):
             add(base / rel)
