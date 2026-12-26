@@ -63,7 +63,17 @@ class HuishiRuntimeTests(unittest.TestCase):
         self.assertEqual(arguments[len(original):], ["--listen", "127.0.0.1", "--port", "8188",
                          "--disable-auto-launch", "--disable-all-custom-nodes",
                          "--whitelist-custom-nodes", *self.names])
-        self.assertEqual(self.environment, {"GUI_DEVICE_SETTING": "kept"})
+        self.assertEqual(self.environment["GUI_DEVICE_SETTING"], "kept")
+        self.assertNotIn(runtime_start.PROFILE_ENV, self.environment)
+        self.assertEqual(self.environment["UW_LIBRARY_STORE"], "sqlite")
+        self.assertEqual(
+            self.environment["LORA_MANAGER_SETTINGS_DIR"],
+            str(self.root.parent / "ComfyUI-local" / "online-dbs" / "lora-manager-settings"),
+        )
+        self.assertEqual(
+            self.environment["WEILIN_USER_DATA_DIR"],
+            str(self.root.parent / "ComfyUI-local" / "online-dbs" / "prompt_library"),
+        )
 
     def test_equivalent_controlled_arguments_are_normalized_once(self):
         arguments = ["main.py", "--listen=127.0.0.1", "--port", "8188", "--disable-auto-launch",

@@ -702,9 +702,19 @@ export function getOutputNodes(nodes) {
     })) || []);
 }
 export function changeModeOfNodes(nodeOrNodes, mode) {
-    reduceNodesDepthFirst(nodeOrNodes, (n) => {
-        n.mode = mode;
-    });
+    const nodes = Array.isArray(nodeOrNodes) ? nodeOrNodes : [nodeOrNodes];
+    if (mode === LiteGraph.ALWAYS) {
+        reduceNodesDepthFirst(nodes, (n) => {
+            n.mode = mode;
+        });
+    }
+    else {
+        for (const n of nodes) {
+            if (n) {
+                n.mode = mode;
+            }
+        }
+    }
 }
 export function reduceNodesDepthFirst(nodeOrNodes, reduceFn, reduceTo) {
     var _a;

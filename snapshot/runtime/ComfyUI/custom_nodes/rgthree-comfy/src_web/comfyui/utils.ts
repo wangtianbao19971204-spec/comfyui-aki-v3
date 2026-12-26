@@ -1071,9 +1071,18 @@ export function getOutputNodes(nodes: TLGraphNode[]) {
  * introduction of subgraphs, as ComfyUI doesn't update the mode of a node in a subgraph on its own.
  */
 export function changeModeOfNodes(nodeOrNodes: TLGraphNode | TLGraphNode[], mode: LGraphEventMode) {
-  reduceNodesDepthFirst(nodeOrNodes, (n) => {
-    n.mode = mode;
-  });
+  const nodes = Array.isArray(nodeOrNodes) ? nodeOrNodes : [nodeOrNodes];
+  if (mode === LiteGraph.ALWAYS) {
+    reduceNodesDepthFirst(nodes, (n) => {
+      n.mode = mode;
+    });
+  } else {
+    for (const n of nodes) {
+      if (n) {
+        n.mode = mode;
+      }
+    }
+  }
 }
 
 /**

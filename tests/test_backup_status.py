@@ -280,5 +280,114 @@ class BackupStatusTests(unittest.TestCase):
             self.assertEqual(self.query()['status'], 'invalid')
 
 
+class BackupStatusV2Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.repo = self.base / 'repo'
+        self.repo.mkdir()
+        self.cold_root = self.base / 'cold_backup'
+        self.hot_root = self.base / 'hot_backup'
+        self.index_path = self.base / 'index_v2.json'
+        self.commit = 'a' * 40
+        db_raw = b'synthetic sqlite v2 hot backup'
+        db_path = self.hot_root / 'library.sqlite3'
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        db_path.write_bytes(db_raw)
+        stats_raw = b'{"usage": 1}'
+        stats_path = self.hot_root / 'lora_manager/lora_manager_stats.json'
+        stats_path.parent.mkdir(parents=True, exist_ok=True)
+        stats_path.write_bytes(stats_raw)
+        self.hot_receipt = {
+            'schema': 2,
+            'kind': 'online-db-hot-backup',
+            'created_at': '2026-12-26T12:30:00+00:00',
+            'excluded_secrets': ['settings.json', 'backups/*.zip', 'private-config/*'],
+            'databases': {
+                'library.sqlite3': {
+                    'source': str(self.base / 'live/library.sqlite3'),
+                    'target': str(db_path),
+                    'bytes': len(db_raw),
+                    'sha256': digest(db_raw),
+                    'integrity_check': 'ok',
+                    'quick_check': 'ok',
+                }
+            },
+            'non_secret_files': {
+                'lora_manager_stats': {
+                    'source': str(self.base / 'live/lora_manager_stats.json'),
+                    'target': str(stats_path),
+                    'bytes': len(stats_raw),
+                    'sha256': digest(stats_raw),
+                }
+            },
+        }
+        bundle_raw = b'synthetic git bundle v2'
+        bundle_path = self.cold_root / 'comfyui.bundle'
+        bundle_path.parent.mkdir(parents=True, exist_ok=True)
+        bundle_path.write_bytes(bundle_raw)
+        self.index = {
+            'schema': 2,
+            'status': 'ACCEPTED_TWO_TIER_BACKUP',
+            'batch_id': '20261226-v2',
+            'main_git': str(self.repo),
+            'backup_root': str(self.cold_root),
+            'source_disk_index': 2,
+            'target_disk_index': 0,
+            'hot_backup_receipt': str(self.hot_root / 'latest_receipt.json'),
+            'git_bundle': {
+                'path': 'comfyui.bundle',
+                'bytes': len(bundle_raw),
+                'sha256': digest(bundle_raw),
+                'commit': self.commit,
+                'version': '0.3.0',
+            },
+            'created_at': '2026-12-26T12:40:00+00:00',
+            'excluded': list(backup.EXCLUSIONS),
+        }
+        self.seal()
+
+    def seal(self):
+        hot_raw = json.dumps(self.hot_receipt).encode()
+        (self.hot_root / 'latest_receipt.json').write_bytes(hot_raw)
+        self.index['hot_backup_receipt_sha256'] = digest(hot_raw)
+        self.index_path.write_bytes(json.dumps(self.index).encode())
+
+    def query(self, **kwargs):
+        return backup.inspect(self.repo, self.index_path, kwargs.get('head', self.commit), kwargs.get('clean', True))
+
+    def test_v2_two_tier_backup_verifies_and_renders_lines(self):
+        report = self.query()
+        self.assertEqual(report['status'], 'accepted_receipt')
+        self.assertEqual(report['schema'], 2)
+        self.assertEqual(report['source_disk_index'], 2)
+        self.assertEqual(report['target_disk_index'], 0)
+        self.assertEqual(report['sqlite_databases'], 1)
+        self.assertEqual(report['payload_files'], 2)
+        self.assertTrue(report['current_checkout_covered'])
+        rendered = '\n'.join(backup.lines(report))
+        self.assertIn('双层单热备 + 异盘冷备', rendered)
+        self.assertIn('#2 -> #0', rendered)
+        self.assertIn('integrity_check=ok', rendered)
+
+    def test_v2_rejects_same_physical_disk(self):
+        self.index['target_disk_index'] = self.index['source_disk_index']
+        self.seal()
+        self.assertEqual(self.query()['status'], 'invalid')
+
+    def test_v2_rejects_failed_sqlite_integrity_check(self):
+        self.hot_receipt['databases']['library.sqlite3']['integrity_check'] = 'corrupt'
+        self.seal()
+        self.assertEqual(self.query()['status'], 'invalid')
+
+    def test_v2_rejects_hot_receipt_hash_mismatch_or_missing_bundle(self):
+        (self.hot_root / 'latest_receipt.json').write_bytes(b'{}')
+        self.assertEqual(self.query()['status'], 'invalid')
+        self.seal()
+        (self.cold_root / 'comfyui.bundle').unlink()
+        self.assertEqual(self.query()['status'], 'unavailable')
+
+
 if __name__ == '__main__':
     unittest.main()

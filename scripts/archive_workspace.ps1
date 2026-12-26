@@ -69,7 +69,13 @@ function Get-TreeInventory([string]$Path) {
 }
 function Inventory-Hash($Rows) {
     $bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($Rows) -Depth 10 -Compress))
-    return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    $sha256 = [Security.Cryptography.SHA256]::Create()
+    try {
+        $hash = $sha256.ComputeHash($bytes)
+        return [BitConverter]::ToString($hash).Replace('-', '').ToLowerInvariant()
+    } finally {
+        $sha256.Dispose()
+    }
 }
 
 $planFile = Assert-PlainPath $Plan

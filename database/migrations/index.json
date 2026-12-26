@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "current_version": 1,
-  "purpose": "Schema baseline and future reviewed migration registration; no production migration runner",
+  "current_version": 2,
+  "purpose": "Schema baseline and reviewed migration registration; no production migration runner",
   "migrations": [
     {
       "version": 1,
@@ -10,6 +10,16 @@
         "danbooru": "database/schema/v1/userdatas_zh_CN_danbooru.sql",
         "history": "database/schema/v1/userdatas_zh_CN_history.sql",
         "tags": "database/schema/v1/userdatas_zh_CN_tags.sql"
+      }
+    },
+    {
+      "version": 2,
+      "id": "0002_moss_first_v2_20261226",
+      "schemas": {
+        "danbooru": "database/schema/v2/userdatas_zh_CN_danbooru.sql",
+        "history": "database/schema/v2/userdatas_zh_CN_history.sql",
+        "tags": "database/schema/v2/userdatas_zh_CN_tags.sql",
+        "library": "database/schema/v2/library.sql"
       }
     }
   ]

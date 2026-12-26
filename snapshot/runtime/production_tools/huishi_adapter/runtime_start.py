@@ -145,5 +145,9 @@ def apply_gui_profile(
         "--disable-all-custom-nodes", "--whitelist-custom-nodes", *names,
     ])
     argv[:] = retained
+    local_dbs = Path(root).parent / "ComfyUI-local" / "online-dbs"
+    environ.setdefault("LORA_MANAGER_SETTINGS_DIR", str(local_dbs / "lora-manager-settings"))
+    environ.setdefault("UW_LIBRARY_STORE", "sqlite")
+    environ.setdefault("WEILIN_USER_DATA_DIR", str(local_dbs / "prompt_library"))
     del environ[PROFILE_ENV]
     return True

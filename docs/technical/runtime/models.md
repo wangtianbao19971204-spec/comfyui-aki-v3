@@ -1,6 +1,8 @@
 # 模型、LoRA 管理与资源配套
 
-文档修订：2026-11-15。
+文档修订：2026-12-26。
+
+2026-12-26 MOSS-First 更新：[model_sources.py](../../../scripts/model_sources.py) 的主工作流绑定由历史 `UAP统一生产工作台_v2.json` 切换为 [MOSS_模块化生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json)，[model_sources.json](../../../snapshot/inventory/model_sources.json) 同步刷新 `workflow_sha256`、补齐 6 个实测完整本机 SHA-256 的现存 MOSS 非 LoRA 核心权重（3 个 `diffusion_models/moss/图像生成/*.safetensors` + 2 个 `text_encoders/Moss__Qwen3.5 9B*.safetensors` + 1 个 `vae/Moss__Flux2 VAE*.safetensors`），并将 123 个运行区已清空权重（含 Krea2 115 LoRA + 5 底模 + 1 VAE + 1 编码器及 1 个旧检测器）翻为 `observed_present: false`；[docs/MODEL_SOURCES.md](../../MODEL_SOURCES.md) 已由 `render` 重建并通过 `check`。生产 LoRA 管理切至独立 `ComfyUI/custom_nodes/comfyui-lora-manager/`（清理 `autocomplete.js` 死端点，由 [test_lora_manager_endpoints.py](../../../tests/test_lora_manager_endpoints.py) 守卫）。
 
 
 2026-10-11 更新：Anima 2.9B 控制图简化后，仅刷新 model_sources.json 的 UAP 文件摘要绑定，并重新生成下载表；对比基线确认 UAP 模型引用集合、23 项目录关联与所有资产身份保持。权重没有移动、下载或转换；[专用加载器](../../../snapshot/runtime/ComfyUI/custom_nodes/ComfyUI-Anima-LLLite/native_loader.py)继续读取原 controlnet 目录。见 [简化收据](../../receipts/anima_control_simple_20261011.json)。
@@ -63,6 +65,8 @@ LM Civitai 前后端兼容、插件版本和下载队列是独立边界，不能
 
 ## 更新记录
 
+- 2026-12-26：完成 MOSS-First 模型目录对齐：`scripts/model_sources.py` 主工作流改绑 `MOSS_模块化生产_v1.json`；实测并补录 6 个 MOSS 核心权重完整 SHA-256，将 123 个已清空 Krea2/旧权重翻为 `observed_present=false`，`summary` 为 583 项总资产（198 现存 / 385 缺失 / 8 项主工作流关联 / 0 缺失引用）；`render` 与 `check` 及全部模型目录单测通过。独立 `comfyui-lora-manager/web/comfyui/autocomplete.js` 移除 `/prompt_selector/` 与 `/library` 死端点。详见[MOSS-First 重构说明](../changes/runtime-moss/2026-12-26-moss-first-refactor.md)。
+
 - 2026-11-18：导入下载的 Krea2 底模 `Krea2 Cat Tower` v2.0 (Raw) FP8，`diffusion_models/krea2/图像生成` + `UNETLoader`，完整 SHA 与 Civitai 确切文件一致，卡片、加载器枚举与预览通过；v1.0 未动。新增单文件导入入口 `scripts/import_downloaded_model.py`（默认只出计划，`--apply` 需开发分支），9 项隔离回归与既有导入／命名回归通过，未做 GPU 推理。见[底模导入收据](../../receipts/model_import_20261118.json)。
 
 - 2026-11-15：增强 LoRA Manager 与 UAP 的 Krea2 ↔ MOSS 双向家族隔离：`workflow_targets.js` 在 MOSS 分支将节点浏览器入口锁定到 `lm_folder=moss`；`autocomplete.js` 在 UAP 分支按 `modelFamily` 为 `<lora:...>` 自动补全注入 `folder=<family>&recursive=true`，并在 MOSS 分支无显式 CLIP 建议时默认输出 `<lora:name:strength:0>`；`MOSS_精简生产_v1.json` 登记本机 3 个 MOSS 底模、2 个 Qwen3.5 9B 编码器与 Flux2 VAE 契约（未新增、移动或下载任何权重，`UAP统一生产工作台_v2.json` 与 `model_sources.json` 摘要保持不变）。详见[本轮说明](../changes/runtime-workbench/2026-11-15-moss-uap-standalone-isolation.md)。
@@ -94,5 +98,5 @@ LM Civitai 前后端兼容、插件版本和下载队列是独立边界，不能
 
 2026-10-11 K2 子图实例遮罩控件整理：只改工作流结构，UAP 的 `workflow_sha256` 刷到 `05f573dd…` 并同步清单条目；未新增或移动任何权重。见[子图化变更](../changes/runtime-workflows/2026-10-11-krea2-lineart-subgraph.md)。
 
-2026-10-11 K2 分支模式表修复：只改工作流模式元数据，UAP 的 \workflow_sha256\ 刷到 b182ca1…\ 并同步清单条目；未新增或移动权重。见[分支模式修复](../changes/runtime-workflows/2026-10-11-krea2-branch-mode-fix.md)。
+2026-10-11 K2 分支模式表修复：只改工作流模式元数据，UAP 的 `workflow_sha256` 刷到 `ab182ca1…` 并同步清单条目；未新增或移动权重。见[分支模式修复](../changes/runtime-workflows/2026-10-11-krea2-branch-mode-fix.md)。
 

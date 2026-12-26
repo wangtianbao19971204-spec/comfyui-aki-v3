@@ -25,26 +25,45 @@ class DatabaseContractTests(unittest.TestCase):
     def test_checked_schema_and_fictional_fixtures(self):
         result = contract.check(self.repo)
         self.assertTrue(result["pass"])
-        self.assertEqual(sum(item["tables"] for item in result["databases"].values()), 17)
+        self.assertEqual(result["contract_version"], 2)
+        self.assertEqual(result["baseline_version"], 2)
+        self.assertEqual(sum(item["tables"] for item in result["databases"].values()), 27)
 
     def test_empty_initializer_leaves_all_tables_empty(self):
-        self.assertTrue(contract.initialize("empty-v1", repo=self.repo)["pass"])
-        receipt = contract.read_json(self.repo / "local/database-checks/empty-v1/DATABASE_RECEIPT.json")
-        self.assertEqual(len(receipt["databases"]), 3)
+        self.assertTrue(contract.initialize("empty-v2", repo=self.repo)["pass"])
+        receipt = contract.read_json(self.repo / "local/database-checks/empty-v2/DATABASE_RECEIPT.json")
+        self.assertEqual(len(receipt["databases"]), 4)
+        self.assertIn("library", receipt["databases"])
         self.assertFalse(any(value for item in receipt["databases"].values() for value in item["rows"].values()))
 
     def test_fixtures_exercise_membership_flags_and_revision_triggers(self):
-        contract.initialize("fixture-v1", fixtures=True, repo=self.repo)
-        path = self.repo / "local/database-checks/fixture-v1/userdatas_zh_CN_tags.db"
+        contract.initialize("fixture-v2", fixtures=True, repo=self.repo)
+        path = self.repo / "local/database-checks/fixture-v2/userdatas_zh_CN_tags.db"
         with contextlib.closing(sqlite3.connect(str(path))) as conn:
             self.assertEqual(conn.execute("SELECT tag_uuid,g_uuid FROM workbench_tag_folder_members").fetchall(),
                              [("fixture-tag-001", "fixture-subgroup-001")])
+            self.assertEqual(conn.execute("SELECT tag_uuid,collection_id FROM workbench_tag_collections").fetchall(),
+                             [("fixture-tag-001", "fixture-col-001")])
+            self.assertEqual(conn.execute("SELECT tag_uuid,theme FROM workbench_tag_themes").fetchall(),
+                             [("fixture-tag-001", "fixture-theme-sky")])
             self.assertEqual(conn.execute("SELECT commas,words FROM workbench_tag_string_flags").fetchall(), [(1, 2)])
+            self.assertEqual(conn.execute("SELECT operation FROM workbench_tag_search_journal").fetchall(), [("upsert",)])
             revision = conn.execute("SELECT value FROM workbench_tag_revision WHERE id=1").fetchone()[0]
             conn.execute("UPDATE tag_tags SET text=? WHERE t_uuid=?", ("blue sky, soft light, clouds", "fixture-tag-001"))
             self.assertGreater(conn.execute("SELECT value FROM workbench_tag_revision WHERE id=1").fetchone()[0], revision)
             self.assertEqual(conn.execute("SELECT commas,words FROM workbench_tag_string_flags").fetchall(), [(2, 3)])
             conn.rollback()
+        lib_path = self.repo / "local/database-checks/fixture-v2/library.sqlite3"
+        self.assertTrue(lib_path.is_file())
+        spec_lib = importlib.util.spec_from_file_location("library_sql", REPO / "scripts/library_sql.py")
+        library_sql = importlib.util.module_from_spec(spec_lib)
+        spec_lib.loader.exec_module(library_sql)
+        with contextlib.closing(sqlite3.connect(str(lib_path))) as conn:
+            summary = library_sql.library_store_summary(conn)
+            self.assertEqual(summary["schema_version"], "2")
+            self.assertEqual(summary["counts"]["library_journal"], 1)
+            self.assertEqual(summary["prompt_count"], 1)
+            self.assertEqual(summary["category_count"], 1)
 
     def test_refuses_existing_target_even_empty(self):
         path = self.repo / "local/database-checks/existing"
@@ -72,7 +91,7 @@ class DatabaseContractTests(unittest.TestCase):
         self.assertEqual(list(target.iterdir()), [])
 
     def test_schema_drift_fails_before_creation(self):
-        schema = self.repo / "database/schema/v1/userdatas_zh_CN_history.sql"
+        schema = self.repo / "database/schema/v2/userdatas_zh_CN_history.sql"
         schema.write_text(schema.read_text(encoding="utf-8") + "\nCREATE TABLE unreviewed(id);\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             contract.initialize("must-not-exist", repo=self.repo)
@@ -121,10 +140,20 @@ class DatabaseContractTests(unittest.TestCase):
     def test_unknown_migration_version_fails_closed(self):
         path = self.repo / "database/migrations/index.json"
         plan = contract.read_json(path)
-        plan["current_version"] = 2
+        plan["current_version"] = 3
         path.write_text(json.dumps(plan), encoding="utf-8")
         with self.assertRaises(ValueError):
             contract.load_contract(self.repo)
+
+    def test_against_snapshot_validates_snapshot_and_external_v2_modes(self):
+        result = contract.check(REPO, against_snapshot=True)
+        self.assertTrue(result["pass"])
+        self.assertTrue(result["databases"]["danbooru"]["source_ddl_verified"])
+        self.assertTrue(result["databases"]["history"]["source_ddl_verified"])
+        self.assertEqual(result["databases"]["tags"]["snapshot_mode"], "external")
+        self.assertTrue(result["databases"]["tags"].get("legacy_snapshot_ddl_verified"))
+        self.assertEqual(result["databases"]["library"]["snapshot_mode"], "external")
+        self.assertFalse(result["databases"]["library"]["source_ddl_verified"])
 
     def test_external_asset_examples_are_portable_and_not_payloads(self):
         examples = REPO / "examples/external-assets"

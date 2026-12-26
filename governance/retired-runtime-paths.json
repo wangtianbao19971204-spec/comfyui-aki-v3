@@ -1,0 +1,5 @@
+{
+  "schema": 1,
+  "purpose": "Optional retired runtime path prefixes excluded from future snapshot captures so retired directories are not re-ingested; historical tracked files remain governed by explicit review.",
+  "retired_prefixes": []
+}

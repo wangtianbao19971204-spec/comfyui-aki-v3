@@ -1,14 +1,15 @@
 {
-  "contract_version": 1,
-  "baseline_version": 1,
-  "source": "accepted SQL snapshot; schema-only contract",
+  "contract_version": 2,
+  "baseline_version": 2,
+  "source": "v2 MOSS-First schema-only contract (danbooru/history bound to accepted SQL snapshot; evolved 16-table tags and 5-table prompt library authority validated against v2 DDL/fixtures with v1 tags snapshot compatibility)",
   "production_rows_in_schema": false,
   "databases": {
     "danbooru": {
       "filename": "userdatas_zh_CN_danbooru.db",
+      "snapshot_mode": "snapshot",
       "source_path": "ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/WeiLin-Comfyui-Tools-V52-FullPromptSelector/user_data/userdatas_zh_CN_danbooru.db",
       "source_sql_sha256": "15648c5cf984ef29afa338f73d3964b52020c66e6a6eb462cc81748345c45062",
-      "schema": "database/schema/v1/userdatas_zh_CN_danbooru.sql",
+      "schema": "database/schema/v2/userdatas_zh_CN_danbooru.sql",
       "schema_sha256": "b5b32533c4750715fc029883ea8971650a49b7b825e6d1dca0031fc7c735d768",
       "schema_fingerprint": "8bbdcaf68ca1bad67a6067d3005cf4fe81ea9ba6265e70f0e0d7058b73705039",
       "object_counts": {
@@ -17,8 +18,8 @@
         "trigger": 0,
         "view": 0
       },
-      "fixture": "database/fixtures/danbooru.example.json",
-      "fixture_sha256": "db8b4ea3f222a0e44f6481e9b3e8ff45cc50791c85a54e1e6c4001b5ad2409eb",
+      "fixture": "database/fixtures/v2/danbooru.example.json",
+      "fixture_sha256": "f2b13145e1df6cf6e70ae2155d32b3132bdb11e8ab08c8996ef7038bdbc8ee6c",
       "fixture_expected_rows": {
         "danbooru_tag": 1,
         "schema_version": 0,
@@ -27,9 +28,10 @@
     },
     "history": {
       "filename": "userdatas_zh_CN_history.db",
+      "snapshot_mode": "snapshot",
       "source_path": "ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/WeiLin-Comfyui-Tools-V52-FullPromptSelector/user_data/userdatas_zh_CN_history.db",
       "source_sql_sha256": "19f9928ff24672294668b66a2efcbc103f42fdb4eb627453fe7a40dd57f81f43",
-      "schema": "database/schema/v1/userdatas_zh_CN_history.sql",
+      "schema": "database/schema/v2/userdatas_zh_CN_history.sql",
       "schema_sha256": "824914dedcedbe159076850b6b8547f0c5d95955b788708945e5f14a318c205d",
       "schema_fingerprint": "b8aff009c2f11b8d706f9e9cd62121f47fc5ed464c81735bf25ef219994afdaf",
       "object_counts": {
@@ -38,8 +40,8 @@
         "trigger": 0,
         "view": 0
       },
-      "fixture": "database/fixtures/history.example.json",
-      "fixture_sha256": "4b88ccd8361b531de3511e3738b880cc2f1695fa4662f184d0c1521bd938d29f",
+      "fixture": "database/fixtures/v2/history.example.json",
+      "fixture_sha256": "8c35674eff9581768051068e23b353b8056920ae93e097b731454277d38864da",
       "fixture_expected_rows": {
         "collect_history": 1,
         "history": 1,
@@ -48,31 +50,63 @@
     },
     "tags": {
       "filename": "userdatas_zh_CN_tags.db",
+      "snapshot_mode": "external",
       "source_path": "ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/WeiLin-Comfyui-Tools-V52-FullPromptSelector/user_data/userdatas_zh_CN_tags.db",
       "source_sql_sha256": "d9f2167da556e76753f5f2f5b233d13d4fea459f96aba3eb82312b07a83e3f30",
-      "schema": "database/schema/v1/userdatas_zh_CN_tags.sql",
-      "schema_sha256": "e826a7ff35fc2a7947cab9f8216d98f8864d61b2260beaf989f37cfa4312fc62",
-      "schema_fingerprint": "d51f09b7392a1d8aded1fc27002a7e98198248132fba6b6e81a70db0b586b05b",
+      "snapshot_baseline_schema": "database/schema/v1/userdatas_zh_CN_tags.sql",
+      "snapshot_baseline_schema_sha256": "e826a7ff35fc2a7947cab9f8216d98f8864d61b2260beaf989f37cfa4312fc62",
+      "schema": "database/schema/v2/userdatas_zh_CN_tags.sql",
+      "schema_sha256": "0571455cf8d0ab19ed1771b76f0bf5d461715f9be60128d03737d7d4b64c6edd",
+      "schema_fingerprint": "bc1d387cedd2942ea75a1a0529493518fec49bbbbf6c7bd1c2f8f86f1ee647b4",
       "object_counts": {
-        "table": 11,
-        "index": 11,
-        "trigger": 24,
+        "table": 16,
+        "index": 15,
+        "trigger": 33,
         "view": 0
       },
-      "fixture": "database/fixtures/tags.example.json",
-      "fixture_sha256": "ffc72fed0395d938f524d68c3883b55ac405f5e247d38f04876009c1fd152bfa",
+      "fixture": "database/fixtures/v2/tags.example.json",
+      "fixture_sha256": "bcf499c4a6091ecbd97bd4b7f81436c3e41fa0486ca27a3f983ff204b8dd363b",
       "fixture_expected_rows": {
         "schema_version": 0,
         "tag_groups": 1,
         "tag_subgroups": 1,
         "tag_tags": 1,
         "update_info": 0,
+        "workbench_tag_collections": 1,
         "workbench_tag_flags_meta": 0,
         "workbench_tag_folder_members": 1,
         "workbench_tag_meta": 1,
+        "workbench_tag_read_meta": 0,
         "workbench_tag_revision": 1,
+        "workbench_tag_search_journal": 1,
+        "workbench_tag_search_meta": 0,
         "workbench_tag_string_flags": 1,
-        "workbench_tag_text_revision": 1
+        "workbench_tag_text_revision": 1,
+        "workbench_tag_themes": 1
+      }
+    },
+    "library": {
+      "filename": "library.sqlite3",
+      "snapshot_mode": "external",
+      "source_path": "ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/WeiLin-Comfyui-Tools-V52-FullPromptSelector/user_data/prompt_selector/library.sqlite3",
+      "source_sql_sha256": null,
+      "schema": "database/schema/v2/library.sql",
+      "schema_sha256": "c4323e00377b1fa3b2a558367dd6995d1287f1ce5e22a9d54e4ed61c260f3cef",
+      "schema_fingerprint": "4f74c8380036a007104128239aacbdbcb57eac81e1ef247b5367f34713597284",
+      "object_counts": {
+        "table": 5,
+        "index": 3,
+        "trigger": 0,
+        "view": 0
+      },
+      "fixture": "database/fixtures/v2/library.example.json",
+      "fixture_sha256": "e68407ba3d8fbcb862b174fe329e6d0dd4f995f94b9b405ad5ea8dc14eb16e2a",
+      "fixture_expected_rows": {
+        "categories": 1,
+        "category_orders": 1,
+        "library_journal": 1,
+        "library_meta": 5,
+        "prompts": 1
       }
     }
   }

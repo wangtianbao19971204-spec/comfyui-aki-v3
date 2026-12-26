@@ -1,0 +1,25 @@
+{
+  "fictional": true,
+  "purpose": "Neutral v2 prompt-library authority fixture covering 5 tables including library_journal; IDs and text are invented",
+  "tables": {
+    "library_meta": [
+      {"key": "__schema_version__", "value": "\"2\""},
+      {"key": "last_modified", "value": "\"2026-12-26T00:00:00\""},
+      {"key": "__top_level_order__", "value": "[\"version\",\"categories\",\"settings\",\"last_modified\"]"},
+      {"key": "version", "value": "\"1.6\""},
+      {"key": "settings", "value": "{\"language\":\"zh-CN\",\"separator\":\", \"}"}
+    ],
+    "categories": [
+      {"id": "fixture-cat-001", "name": "示例分类", "position": 0, "payload": "{\"id\":\"fixture-cat-001\",\"name\":\"示例分类\"}"}
+    ],
+    "prompts": [
+      {"id": "fixture-prompt-001", "category_id": "fixture-cat-001", "payload": "{\"id\":\"fixture-prompt-001\",\"prompt\":\"blue sky, soft light\"}"}
+    ],
+    "category_orders": [
+      {"category_id": "fixture-cat-001", "order_json": "[\"fixture-prompt-001\"]"}
+    ],
+    "library_journal": [
+      {"seq": 1, "at": "2026-12-26T00:00:00", "op": "upsert", "prompt_id": "fixture-prompt-001", "category_id": "fixture-cat-001", "before": null, "after": "{\"id\":\"fixture-prompt-001\",\"prompt\":\"blue sky, soft light\"}"}
+    ]
+  }
+}

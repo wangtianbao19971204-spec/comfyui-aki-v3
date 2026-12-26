@@ -69,7 +69,7 @@ JOURNAL_DEFAULT_MAX_ENTRIES = 20000
 EXPORT_DEBOUNCE_S = 10.0
 EXPORT_INTERVAL_S = 900.0
 BACKUP_INTERVAL_S = 1800.0
-BACKUP_RETAIN = 5
+BACKUP_RETAIN = 1
 BACKUP_WRITES = 200
 BACKUP_STARTUP_AGE_S = 24 * 3600.0
 BACKUP_STARTUP_DELAY_S = 60.0
@@ -844,7 +844,10 @@ class LibraryStore:
 
     def backup(self, directory=None, retain=None):
         directory = os.path.abspath(str(directory or self._default_backup_dir()))
-        retain = int(retain or env_seconds("UW_LIBRARY_BACKUP_RETAIN", BACKUP_RETAIN))
+        if retain is None:
+            retain = int(env_seconds("UW_LIBRARY_BACKUP_RETAIN", BACKUP_RETAIN))
+        else:
+            retain = int(retain)
         with self._lock:
             os.makedirs(directory, exist_ok=True)
             stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -854,10 +857,16 @@ class LibraryStore:
                 self.connection.backup(destination)
             finally:
                 destination.close()
-            backups = sorted(name for name in os.listdir(directory)
-                             if name.startswith("library_") and name.endswith(".sqlite3"))
-            if retain > 1:
-                for stale in backups[:-retain]:
+            target_name = os.path.basename(target)
+            backups = [
+                name for name in os.listdir(directory)
+                if name.startswith("library_") and name.endswith(".sqlite3") and name != target_name
+            ]
+            if retain >= 1:
+                backups.sort(key=lambda name: (os.path.getmtime(os.path.join(directory, name)), name))
+                keep_old = max(0, retain - 1)
+                stale_list = backups[:-keep_old] if keep_old > 0 else backups
+                for stale in stale_list:
                     try:
                         os.remove(os.path.join(directory, stale))
                     except OSError:
@@ -1058,7 +1067,7 @@ class AutoMaintenance(threading.Thread):
                 elif self.writes_since_backup >= self.backup_writes > 0:
                     due_backup = True
                     backup_reason = "write-count"
-                elif now >= self.last_backup_attempt_at + self.backup_interval_s:
+                elif self.writes_since_backup > 0 and now >= self.last_backup_attempt_at + self.backup_interval_s:
                     due_backup = True
                     backup_reason = "interval"
         if due_export:
@@ -1198,11 +1207,12 @@ class AutoMaintenance(threading.Thread):
     def _final_work(self):
         with self._lock:
             dirty = self.dirty
+            writes_since_backup = self.writes_since_backup
             enable_export = self.enable_export
             enable_backup = self.enable_backup
         if enable_export and dirty:
             self._do_export()
-        if enable_backup:
+        if enable_backup and (writes_since_backup > 0 or dirty):
             try:
                 self._do_backup("shutdown")
             except Exception as error:  # noqa: BLE001 - shutdown is best effort

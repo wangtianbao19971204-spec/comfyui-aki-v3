@@ -1,23 +1,24 @@
 # comfyui 维护约定
 
-- 本仓库是所有 ComfyUI 相关修改的唯一开发与提交入口；源码直接改 snapshot/runtime，结构/迁移改 database，资料内容维护 snapshot/library 的受审查导出。运行根、本体、插件、工作台和训练依赖的旧 Git 均已退休，不在这些目录重新开发/提交。
-- 工作区与仓外资料边界见 docs/WORKSPACE.md、docs/EXTERNAL_STATE.md；旧 Git 只作仓外私有历史。禁止在运行根/插件/训练依赖重新 init 或让更新器覆盖主仓权威。可变运行数据比 Git 导出新时保留现场数据，不能按源码权威规则反向覆盖。
-- 运行目录是 manifest 记录的 source_root，仅作部署目标。没有明确部署请求，不将仓库变更写回运行目录，不重启、清队列、释放模型或提交生图。
-- 先读 README、docs/PROJECT_MAP.md、docs/KNOWN_ISSUES.md、snapshot/manifest.json 和对应范围最新收据。历史说明不能覆盖实时证据。
-- 功能接手先沿 docs/technical/README.md 与 catalog.json 找唯一实现、测试及数据边界。每次功能代码变更同步更新对应技术 MD，或新增 docs/technical/changes/<feature-id>/ 下的日期式短说明；新增功能必须登记目录，不仅写总 CHANGELOG。
-- docs/technical/archive 是带来源/哈希的历史实现参考，不是自动部署源。旧固定路径、PID、日期的脚本不能直接重跑；复用先提炼成主仓受测、参数化的维护工具。原件或未携带数据只在仓外时必须如实标记，不以路径表冒充代码备份。
-- 独立维护包版本由 governance/version.json 管理；普通开发不自动递增。先按 docs/VERSIONING.md 审核，再显式 prepare/提交/tag；不改第三方版本，不自动 push，不把 prepared/标签/包/部署/线上验收混为一谈。并行维护先协调清单和 Git index/refs 写入窗口。
-- 工作流、子图、节点模式、提示词、LoRA、种子和参数属于用户数据。改 UI 不得顺带改这些值；细化/二放继续由工作台选择，不能自行默认启用。
-- 代码权威入口是统一包及其 modules；旧同名兼容目录不要各改一套。维护本体时保留 Comfy-Org 上游提交、许可证和本地差异。
-- 不使用 git add . 扫描整套运行环境。本仓库只接纳审核过的 snapshot、脚本与文档。密钥、Cookie、令牌、用户认证配置、权重、数据库二进制、预览媒体和输出图不进 Git。
-- 提示词数据变更以原 ID、正文、个人字段和来源绑定为基础。不可因名称或正文相似就自动合并/删除；不得把 raw Tag 与 codex-* 资料身份混为一谈。
-- SQLite 使用 backup API 读取一致副本；所有连接必须显式关闭。不得在在线服务运行时直接覆盖 DB/WAL/SHM。
+- 本仓库是所有 ComfyUI 相关修改的唯一开发与提交入口；源码直接改 `snapshot/runtime`，结构/迁移改 `database`（当前 v2 契约覆盖四库 27 表），历史资料检查点保留在 `snapshot/library`。运行根、本体、插件、工作台和训练依赖的旧 Git 均已退休，不在这些目录重新开发/提交。
+- 现行生产架构已升级为 **MOSS-First（ComfyUI 0.42.0+）**：主力工作流为原生 Subgraph 模块化流程 `MOSS_模块化生产_v1.json` 与 `MOSS_指令编辑_v1.json`；生产插件配置收敛为 4 档（`production` / `moss-minimal` / `diagnostic` / `maintenance`），采用独立 `comfyui-lora-manager` 与独立只读提示词库服务（8788）及知识站（8787）。严禁在同一 profile 中同时启用 `ComfyUI-Unified-Prompt-Workbench` 与独立 `comfyui-lora-manager`，严禁回引已退休的 `comfyui-easy-use`。
+- 工作区与仓外资料边界见 `docs/WORKSPACE.md`、`docs/EXTERNAL_STATE.md`、`docs/DATABASE.md`；旧 Git 只作仓外私有历史。禁止在运行根/插件/训练依赖重新 init 或让更新器覆盖主仓权威。在线可变数据库（`library.sqlite3`、`userdatas_zh_CN_*.db`、LoRA Manager SQLite 等）独立解耦于仓外，比 Git 检查点新时保留现场数据，严禁按旧导出反向覆盖在线库；数据库保护采用“本地单份校验热备 + 异盘冷备”。
+- 运行目录是 manifest 记录的 `source_root`，仅作部署目标。没有明确部署请求，不将仓库变更写回运行目录，不重启、清队列、释放模型或提交生图。
+- 先读 `README.md`、`docs/PROJECT_MAP.md`、`docs/KNOWN_ISSUES.md`、`snapshot/manifest.json` 和对应范围最新收据。历史说明不能覆盖实时证据。
+- 功能接手先沿 `docs/technical/README.md` 与 `catalog.json` 找唯一实现、测试及数据边界。每次功能代码变更同步更新对应技术 MD，或新增 `docs/technical/changes/<feature-id>/` 下的日期式短说明；新增功能必须登记目录，不仅写总 `CHANGELOG.md`。
+- `docs/technical/archive` 是带来源/哈希的历史实现参考，不是自动部署源。旧固定路径、PID、日期的脚本不能直接重跑；复用先提炼成主仓受测、参数化的维护工具。原件或未携带数据只在仓外时必须如实标记，不以路径表冒充代码备份。
+- 独立维护包版本由 `governance/version.json` 管理；普通开发不自动递增。先按 `docs/VERSIONING.md` 审核，再显式 prepare/提交/tag；不改第三方版本，不自动 push，不把 prepared/标签/包/部署/线上验收混为一谈。并行维护先协调清单和 Git index/refs 写入窗口。
+- 工作流、子图、节点模式、提示词、LoRA、种子和参数属于用户数据。改 UI 或工具不得顺带改这些值；可选模块继续由用户开关选择，不能自行默认启用或注入 UAP 残留字段。
+- 维护本体时保留 Comfy-Org 0.42.0+ 上游提交、许可证与本地差异（特别注意 `ComfyUI/main.py` 前 30 行的绘世受控启动守卫 `AKI_HUISHI_PROFILE` / `apply_gui_profile`）。独立 `comfyui-lora-manager` 与 `ComfyUI-MOSS-27B-Planner` 各自单一来源，历史 `ComfyUI-Unified-Prompt-Workbench` 仅保留作追溯与可逆归档，不与其平行混装。
+- 不使用 `git add .` 扫描整套运行环境。本仓库只接纳审核过的 snapshot、脚本与文档。密钥、Cookie、令牌、用户认证配置、权重、数据库二进制、预览媒体和输出图不进 Git。
+- 提示词数据变更以原 ID、正文、个人字段和来源绑定为基础。不可因名称或正文相似就自动合并/删除；不得把 raw Tag 与 `codex-*` 资料身份混为一谈。
+- SQLite 使用在线 backup API 读取一致副本（禁止对源在线库加 `immutable=1`，只读查询服务统一使用 `mode=ro` + `PRAGMA query_only=ON`）；所有连接必须显式关闭。不得在在线服务运行时直接覆盖 DB/WAL/SHM。
 - 修改后运行相关测试、快照哈希和必要的隔离实页验收；界面测试不等同于 GPU 画质验收，模拟输入不等同于物理 IME。
 - 日常局部修改优先使用主仓已有分支与本地指纹缓存，不重复 clone、重捕获资料或无差别重跑全套验收。`project.py` 默认增量核对，部署比较用 `--scope` 限定目录/文件；只有首次基线、规则变化、缓存损坏、明确全检或相关风险需要时重做全读。正式发布/恢复/CI 门禁保持各自要求，不能把复用结果冒称为新一轮全检。
-- 源码修改后用 project.py seal 更新清单并标记未部署；它不批准线上发布，不接纳任意库分片改写。deploy-plan 只读，删除候选也须人工核对。工作流和资料须专项审查。
-- 新增 capture 必须落在新目录。adopt 仅限已验收部署的回收或明确恢复/迁移，需要 compare 的 review_sha256 和 purpose；不得将运行区反向覆盖主源码作为日常维护。恢复只物化到新空目录。
+- 源码修改后用 `project.py seal` 更新清单并标记未部署；它不批准线上发布，不接纳任意库分片改写。`deploy-plan` 只读，删除候选也须人工核对。工作流和资料须专项审查。
+- 新增 `capture` 必须落在新目录（支持 `--library-mode inline|external` 与 `WEILIN_USER_DATA_DIR`）。`adopt` 仅限已验收部署的回收或明确恢复/迁移，需要 compare 的 `review_sha256` 和 `purpose`；不得将运行区反向覆盖主源码作为日常维护。恢复只物化到新空目录。
 - 每次发布保留 before、当前文件清单、运行状态、回滚和验收证据。若出现同范围活动锁/维护者，停止竞争修改并先查明状态。
-- 用户允许保留真实提示词，禁止公开 API key、登录配置、插件缓存和原始私有 Git 档案。新增配置/SQL/压缩载荷均要扫描；公开前用 security_guard --all-history，不能用 content-only 降级模式代替。发现凭证须处理全部受影响历史，不只删除当前文件。
-- GitHub 目的地为 https://github.com/wangtianbao19971204-spec/comfyui-aki-v3，目前私有。日常在本地主仓独立分支开发；相关测试、必要隔离验收和提交/上传门禁通过后，用户已持续授权推送该分支并创建以 main 为目标的 PR，无需每次重复询问上传许可。按 docs/MAINTENANCE.md 执行并报告提交、测试及 PR 链接；测试失败或未覆盖的必要验收不得宣称通过。
-- main 只接纳用户明确允许合并的 PR；默认由用户手动合并，助手不自行合并、不启用自动合并、不直接推送日常修改到 main。用户合并后再 fetch 并 ff-only 更新本地主线。初次空仓基线须用户核对上传范围后单独初始化；2026-10-07 内容预览后的两端一致性请求授权以已有 main 建立基线、推送已审查分支及四维护标签，补齐通过 PR 等用户合并，详见 docs/MAINTENANCE.md。
+- 用户允许保留真实提示词，禁止公开 API key、登录配置、插件缓存和原始私有 Git 档案。新增配置/SQL/压缩载荷均要扫描；公开前用 `security_guard --all-history`，不能用 content-only 降级模式代替。发现凭证须处理全部受影响历史，不只删除当前文件。
+- GitHub 目的地为 `https://github.com/wangtianbao19971204-spec/comfyui-aki-v3`，目前私有。日常在本地主仓独立分支开发；相关测试、必要隔离验收和提交/上传门禁通过后，用户已持续授权推送该分支并创建以 `main` 为目标的 PR，无需每次重复询问上传许可。按 `docs/MAINTENANCE.md` 执行并报告提交、测试及 PR 链接；测试失败或未覆盖的必要验收不得宣称通过。
+- `main` 只接纳用户明确允许合并的 PR；默认由用户手动合并，助手不自行合并、不启用自动合并、不直接推送日常修改到 `main`。用户合并后再 fetch 并 ff-only 更新本地主线。初次空仓基线须用户核对上传范围后单独初始化；2026-10-07 内容预览后的两端一致性请求授权以已有 `main` 建立基线、推送已审查分支及四维护标签，补齐通过 PR 等用户合并，详见 `docs/MAINTENANCE.md`。
 - 分支上传/PR 不授权公开仓库、生产部署、在线数据替换、模型下载、生图或外部模型调用。GitHub 分支保护的远端生效状态须实际核验，不能由本地 hooks 推断。不同组件许可证仍有效；第三方资料不能因进入 Git 就自动获得再分发许可。

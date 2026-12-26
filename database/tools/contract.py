@@ -18,6 +18,9 @@ from pathlib import Path, PurePosixPath
 REPO = Path(__file__).resolve().parents[2]
 NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\Z")
 IDENTIFIER = re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*\Z")
+SUPPORTED_CONTRACT_VERSIONS = frozenset({1, 2})
+SUPPORTED_BASELINE_VERSIONS = frozenset({1, 2})
+SNAPSHOT_MODES = frozenset({"snapshot", "external"})
 
 
 def digest(data: bytes) -> str:
@@ -119,22 +122,39 @@ def seed(conn, fixture):
 def load_contract(repo: Path):
     contract = read_json(confined(repo, "database/contract.json"))
     plan = read_json(confined(repo, "database/migrations/index.json"))
-    if contract["contract_version"] != 1 or plan["format"] != 1:
+    if contract["contract_version"] not in SUPPORTED_CONTRACT_VERSIONS or plan["format"] != 1:
         raise ValueError("Unsupported contract format")
-    if plan["current_version"] != contract["baseline_version"] or plan["current_version"] != 1:
+    current = plan["current_version"]
+    if current != contract["baseline_version"] or current not in SUPPORTED_BASELINE_VERSIONS:
         raise ValueError("Implement and review a migration runner before adding another version")
-    if len(plan["migrations"]) != 1 or plan["migrations"][0]["version"] != 1:
+    migrations = plan.get("migrations")
+    if (not isinstance(migrations, list) or len(migrations) != current
+            or [item.get("version") for item in migrations] != list(range(1, current + 1))):
         raise ValueError("Invalid baseline migration plan")
-    listed = plan["migrations"][0]["schemas"]
+    for entry in migrations[:-1]:
+        schemas = entry.get("schemas")
+        if not isinstance(schemas, dict) or not schemas:
+            raise ValueError("Invalid historical migration entry")
+        for schema_path in schemas.values():
+            if not confined(repo, schema_path).is_file():
+                raise ValueError("Missing historical migration schema")
+    listed = migrations[-1]["schemas"]
     if listed != {key: value["schema"] for key, value in contract["databases"].items()}:
         raise ValueError("Migration plan and database contract disagree")
     for key, item in contract["databases"].items():
-        if not IDENTIFIER.fullmatch(key) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*\.db", item["filename"]):
+        if not IDENTIFIER.fullmatch(key) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*\.(?:db|sqlite3)", item["filename"]):
             raise ValueError("Invalid database identity")
+        snapshot_mode = item.get("snapshot_mode", "snapshot")
+        if snapshot_mode not in SNAPSHOT_MODES:
+            raise ValueError(f"Unsupported snapshot mode: {key}")
         for field in ("schema", "fixture"):
             payload = confined(repo, item[field]).read_bytes()
             if digest(payload) != item[field + "_sha256"]:
                 raise ValueError(f"Contract content hash mismatch: {key}/{field}")
+        if item.get("snapshot_baseline_schema") is not None:
+            baseline_payload = confined(repo, item["snapshot_baseline_schema"]).read_bytes()
+            if digest(baseline_payload) != item.get("snapshot_baseline_schema_sha256"):
+                raise ValueError(f"Contract content hash mismatch: {key}/snapshot_baseline_schema")
     return contract
 
 
@@ -187,18 +207,43 @@ def check(repo: Path = REPO, against_snapshot: bool = False):
                 raise ValueError(f"Fixture/trigger row counts differ: {key}")
             if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError(f"Fixture integrity error: {key}")
+        snapshot_mode = item.get("snapshot_mode", "snapshot")
+        source_ddl_verified = False
+        legacy_snapshot_verified = False
         if against_snapshot:
-            entry = entries.get(item["source_path"])
-            if not entry or entry["sql_sha256"] != item["source_sql_sha256"]:
-                raise ValueError(f"Source contract needs an explicit re-baseline: {key}")
-            source_ddl = verified_dump_ddl(confined(repo, "snapshot"), entry)
-            with contextlib.closing(sqlite3.connect(":memory:")) as conn:
-                execute_ddl(conn, source_ddl)
-                if schema_digest(conn) != item["schema_fingerprint"]:
-                    raise ValueError(f"Baseline differs from accepted source DDL: {key}")
-        result[key] = {"tables": len(counts), "source_ddl_verified": against_snapshot,
-                       "fixture_expected_rows": item["fixture_expected_rows"]}
-    return {"pass": True, "baseline_version": contract["baseline_version"], "databases": result}
+            if snapshot_mode == "snapshot":
+                entry = entries.get(item["source_path"])
+                if not entry or entry["sql_sha256"] != item["source_sql_sha256"]:
+                    raise ValueError(f"Source contract needs an explicit re-baseline: {key}")
+                source_ddl = verified_dump_ddl(confined(repo, "snapshot"), entry)
+                with contextlib.closing(sqlite3.connect(":memory:")) as conn:
+                    execute_ddl(conn, source_ddl)
+                    if schema_digest(conn) != item["schema_fingerprint"]:
+                        raise ValueError(f"Baseline differs from accepted source DDL: {key}")
+                source_ddl_verified = True
+            else:
+                if item.get("source_sql_sha256") and item.get("snapshot_baseline_schema"):
+                    entry = entries.get(item["source_path"])
+                    if not entry or entry["sql_sha256"] != item["source_sql_sha256"]:
+                        raise ValueError(f"Historical snapshot baseline mismatch: {key}")
+                    source_ddl = verified_dump_ddl(confined(repo, "snapshot"), entry)
+                    with contextlib.closing(sqlite3.connect(":memory:")) as conn:
+                        execute_ddl(conn, source_ddl)
+                        source_fp = schema_digest(conn)
+                    with contextlib.closing(sqlite3.connect(":memory:")) as conn:
+                        execute_ddl(conn, confined(repo, item["snapshot_baseline_schema"]).read_text(encoding="utf-8"))
+                        expected_v1_fp = schema_digest(conn)
+                    if source_fp != expected_v1_fp:
+                        raise ValueError(f"Historical v1 snapshot differs from recorded v1 baseline: {key}")
+                    legacy_snapshot_verified = True
+        db_result = {"tables": len(counts), "snapshot_mode": snapshot_mode,
+                     "source_ddl_verified": source_ddl_verified,
+                     "fixture_expected_rows": item["fixture_expected_rows"]}
+        if legacy_snapshot_verified:
+            db_result["legacy_snapshot_ddl_verified"] = True
+        result[key] = db_result
+    return {"pass": True, "contract_version": contract["contract_version"],
+            "baseline_version": contract["baseline_version"], "databases": result}
 
 
 def initialize(name: str, fixtures: bool = False, repo: Path = REPO):

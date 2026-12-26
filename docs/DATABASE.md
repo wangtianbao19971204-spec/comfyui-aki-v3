@@ -1,59 +1,62 @@
-# 数据库维护：一个主仓库，结构与资料分开维护
+# 数据库维护：五大运行数据群、契约 v2 与双层备份
 
-用户允许本仓库保留真实提示词资料。`snapshot/library/json/` 的字节分片和 `snapshot/library/sql/` 的逻辑 SQL 分片仍然是资料内容；`database/` 只增加可阅读的结构与小型安全测试入口，不把真实库退化为示例，也不复制第二套生产数据库。
+本页是仓库关于数据库结构契约、在线存储边界与备份治理的**唯一权威说明**。技术目录 [docs/technical/operations/database.md](technical/operations/database.md) 与之保持单一归口，不另起平行口径。
 
-## 当前数据库契约
+用户允许本仓库保留历史真实提示词资料检查点（`snapshot/library/`）；实时在线 SQLite 权威库已独立解耦至仓外，由 `database/` 维护可读结构契约 v2 与隔离安全测试入口，绝不将在线 DB/WAL/SHM 二进制提交到 Git，也不用历史 SQL 分片反向覆盖在线库。
 
-三库在实际运行目录中的共同父路径（相对运行根）：
+## 一、五大运行数据群
 
-`ComfyUI/custom_nodes/ComfyUI-Unified-Prompt-Workbench/modules/WeiLin-Comfyui-Tools-V52-FullPromptSelector/user_data/`
+完整本地实例包含五类在线 SQLite 数据群，按职责与隐私级别分治管理：
 
-| 文件 | 当前作用 | 纯结构 |
-|---|---|---|
-| `userdatas_zh_CN_tags.db` | 分组、子组、词条、资料元信息、目录关联、修订与文本标记 | 11 表、11 显式索引、24 触发器 |
-| `userdatas_zh_CN_danbooru.db` | 标签翻译/热度、更新与版本元信息 | 3 表 |
-| `userdatas_zh_CN_history.db` | 历史、收藏历史、版本元信息 | 3 表 |
+| 群组 | 核心文件 | 归属与角色 | 契约 / 维护工具 |
+|---|---|---|---|
+| 1. 提示词权威库与 WeiLin 三库 | `library.sqlite3`、`userdatas_zh_CN_tags.db`、`userdatas_zh_CN_danbooru.db`、`userdatas_zh_CN_history.db`（及派生 `tag_search.v1.db`） | 提示词正文、分类顺序、行级日志 `library_journal`、Tag 树/收藏/主题/搜索触发器、Danbooru 译文与历史；通过 `WEILIN_USER_DATA_DIR` / `G:\ComfyUI-local\online-dbs\prompt_library` 外置解耦，由独立只读服务 `8788`（`prompt_library_server.py`）提供零依赖浏览 | `database/contract.json` **v2**、`scripts/library_sql.py`、`scripts/backup_online_dbs.py` |
+| 2. Gallery 辅助词典库 | `tags_cache.db` | 热词、译文、官方别名、同步元信息与导入历史（含 FTS5 外部内容虚表 `hot_tags_fts`） | `scripts/library_sql.py`（`gallery_fts5_v1`）、`scripts/backup_online_dbs.py` |
+| 3. ComfyUI 本体运行库 | `ComfyUI/user/comfyui.db` | ComfyUI 0.42.0 本体运行元数据 | `scripts/backup_online_dbs.py`、`scripts/weekly_health_audit.py` |
+| 4. 网页提示词导入收件箱 | `G:\ComfyUI-local\mutable-data\browser-import\inbox.sqlite3` | 五站油猴脚本到工作台的有界待采用收件队列 | `database/browser-import/schema.sql`、`scripts/backup_online_dbs.py` |
+| 5. LoRA Manager 缓存库群 | `model/comfyui.sqlite`、`model_update/comfyui.sqlite`、`recipe/comfyui.sqlite`、`downloaded_versions.sqlite`、`download_queue.sqlite`、`tag_fts.sqlite`、`recipe_fts.sqlite` + 非密统计 `lora_manager_stats.json` | 独立 `comfyui-lora-manager` 模型索引、下载记录与全文检索缓存（严格排除 `settings.json`、`backups/*.zip`、`private-config/*`） | `scripts/backup_online_dbs.py`、`scripts/weekly_health_audit.py` |
 
-纯 DDL 与验收过的 SQL 分片逐项核对；源路径和 SQL 摘要见 `database/contract.json`。`sqlite_sequence` 等 SQLite 自动对象不单独导出；由 `AUTOINCREMENT` 表自然产生。版本基线保留索引和触发器，不能只留 CREATE TABLE。
+## 二、数据库契约 v2（4 库 / 27 表 / 18 索引 / 33 触发器）
 
-## 不触碰生产的检查
+`database/contract.json` 已升级至 `contract_version: 2`、`baseline_version: 2`（迁移登记 `0002_moss_first_v2_20261226`），保留 `database/schema/v1/` 不可变历史基线，并新增 `database/schema/v2/` 与全虚构 `database/fixtures/v2/`：
+
+| 逻辑键 | 文件名 | v2 结构规模 | `snapshot_mode` | 校验策略 |
+|---|---|---|---|---|
+| `danbooru` | `userdatas_zh_CN_danbooru.db` | 3 表 | `snapshot` | 校验 v2 DDL、虚构 fixture 与 2026-10-05 快照 SQL DDL 一致 |
+| `history` | `userdatas_zh_CN_history.db` | 3 表 | `snapshot` | 校验 v2 DDL、虚构 fixture 与 2026-10-05 快照 SQL DDL 一致 |
+| `tags` | `userdatas_zh_CN_tags.db` | **16 表、15 索引、33 触发器**（新增 `collections` / `themes` / `read_meta` / `search_journal` / `search_meta` 与对应触发器） | `external` | 校验 v2 16 表 DDL + 全触发器 fixture，同时在 `--against-snapshot` 下额外核验历史 2026-10-05 11 表 `v1` 快照基线 |
+| `library` | `library.sqlite3` | **5 表、3 索引**（`library_meta`、`categories`、`category_orders`、`prompts`、`library_journal`） | `external` | 校验 v2 5 表 DDL + 虚构 fixture（且满足 `scripts/library_sql.py` `schema_version='2'` 语义校验） |
+
+`scripts/library_sql.py` 同步支持 `LIBRARY_SCHEMA_VERSIONS = frozenset({'1', '2'})` 与 `library_journal(seq, at, op, prompt_id, category_id, before, after)` 精确列校验（v1 4 表快照与 v2 5 表权威库双向兼容）。
+
+## 三、不触碰生产的隔离检查
 
 在仓库根使用 Python 3.10+（SQLite 须支持 JSON 函数）：
 
 ```powershell
-python -B database/tools/contract.py check
-python -B database/tools/contract.py check --against-snapshot
-python -B database/tools/contract.py init --name empty-v1
-python -B database/tools/contract.py init --name example-v1 --fixtures
-python -B database/tools/contract.py verify --name example-v1
-python -B -m unittest discover -s tests -p test_database_contract.py -v
+python -X utf8 -B database/tools/contract.py check
+python -X utf8 -B database/tools/contract.py check --against-snapshot
+python -X utf8 -B database/tools/contract.py init --name empty-v2
+python -X utf8 -B database/tools/contract.py init --name example-v2 --fixtures
+python -X utf8 -B database/tools/contract.py verify --name example-v2
+python -X utf8 -B -m unittest discover -s tests -p test_database_contract.py -v
 ```
 
-`init` 只能创建仓库 `local/database-checks/<name>/` 下尚不存在的新目录，拒绝路径参数、父级穿越、符号链接/目录联接及覆盖。这个目录被 Git 忽略。收据 `DATABASE_RECEIPT.json` 记录结构、行数和文件摘要；`verify` 以只读方式核验。没有接受任意数据库路径的参数，不会访问在线库、启动 ComfyUI 或恢复真实资料。
+`init` 只能在被 Git 忽略的 `local/database-checks/<name>/` 下创建全新隔离目录，拒绝绝对路径、父级穿越、符号链接/目录联接与覆盖。`--against-snapshot` 仅流式验证 SQL 分片哈希与 DDL，绝不执行生产 INSERT。虚构样例库不得直接覆盖任何在线数据库。
 
-`--against-snapshot` 流式检查 SQL 分片及完整 SQL 哈希，仅在内存执行 CREATE 定义，不执行生产 INSERT。空库全部表行数为零；带 fixtures 的库只含虚构内容。`schema_version` 和真实更新时间不从生产复制，因此这些库是开发契约样例，**不能直接覆盖运行库，也不代表插件完整冷启动已验收**。
+## 四、双层保护：本地单份校验热备 + 异盘冷备
 
-## 提示词库 SQLite 权威库
+对齐 2026-11-10 用户保留政策与 `governance/retention-policy.json`：
 
-提示词库（`WeiLin-Comfyui-Tools-V52-FullPromptSelector/user_data/prompt_selector/`）正在从 462 MB `data.json` 换成 SQLite 权威存储：`library.sqlite3`（WAL + `synchronous=FULL`），表 `library_meta(key,value)`、`categories(id,name,position,payload)`、`category_orders(category_id,order_json)`、`prompts(id,category_id,payload)`，payload 为 JSON 文本；分类内提示词顺序由 `category_orders.order_json` 的 id 列表决定。它不是 `database/contract.json` 的 v1 三库契约，也不能用三库 contract 工具验证。
+1. **本地单份校验热备（`scripts/backup_online_dbs.py`）**：
+   - 默认 `--dry-run` 只输出计划；`--apply` 通过 SQLite Online Backup API（源库仅用 `mode=ro`，**禁止对在线源库加 `immutable=1`**）原子落盘到仓外 `G:\ComfyUI-local\db-backups-latest\`，逐库执行 `PRAGMA integrity_check` 与 `quick_check`，写出 `latest_receipt.json`（`schema: 2`、`kind: "online-db-hot-backup"`），严格排除 `settings.json`、`backups/*.zip`、`private-config/*`。
+   - `library_store.py` 进程内自动备份同步改为 `BACKUP_RETAIN = 1`、跳过 `writes_since_backup == 0` 的空转备份，并在 `close()` 时执行 `PRAGMA wal_checkpoint(TRUNCATE)` 归零 WAL。
+2. **异盘冷备与回执核验（`scripts/cold_archive_cross_disk.ps1` + `scripts/backup_status.py`）**：
+   - `cold_archive_cross_disk.ps1` 默认 `-Mode Plan`；`-Mode Apply` 先经 CIM 确认源/目标物理 `DiskIndex` 不同，再用 `robocopy /E /COPY:DAT /XJ` 拷贝并核对逐文件数量与字节。
+   - `scripts/backup_status.py` 新增 `schema == 2` 验证分支（完全保留 `schema == 1`），核验 `batch_id`、`main_git`、`backup_root`、`source_disk_index != target_disk_index`、`hot_backup_receipt_sha256`、`git_bundle` 存在与大小及全部 SQLite `integrity_check == 'ok'`，并在 `maintain.py status` 中展示双层热备 + 异盘冷备状态。
+3. **每周只读健康审计（`scripts/weekly_health_audit.py`）**：只读检查各盘剩余空间、WAL 体积阈值（16 MiB）、全部 SQLite `quick_check`（`?mode=ro&immutable=1`）、ReparsePoint、8188/8787/8788 端口与 C/G 双库脑裂风险。
 
-- 捕获/恢复：`scripts/snapshot.py` 把该库按普通 `sqlite_iterdump_v1` 逻辑 SQL 捕获（与三个 tag DB 同一套在线一致备份流程），并记录 `prompt_library_store_v1` 摘要（schema 版本、表行数、分类顺序覆盖、外键、revision、完整逻辑 SQL 哈希）。恢复时重建数据库后逐项核对，不一致即失败。
-- `data.json` 在 SQLite 权威模式下只是可选兼容导出：捕获时若仍存在则一并保存（manifest `library_json_export=compatibility_export`），恢复后也仅用于 json 回退模式；正常编辑不再写它。
-- 未迁移的 json 模式运行区仍以 `data.json` 为权威（manifest `library_authority=json`、`library_json_export=authority`），捕获行为与旧版本一致。
-- 迁移工具、导出与回滚细节见提示词库专项任务的技术说明；本页只登记维护捕获/恢复边界。不要用旧 SQL 检查点直接覆盖在线 `library.sqlite3`，也不要把该库二进制、WAL/SHM 纳入 Git。
+## 五、Gallery 辅助词典与后续演进边界
 
-## 后续修改入口
-
-### Gallery 辅助词典检查点
-
-主三库的 v1 DDL／迁移契约仍只覆盖上述三库。Gallery 的 `tags_cache.db` 另以 `gallery_fts5_v1` 规范 SQL 存在 `snapshot/library/sql/gallery_tags_cache.db/`，由 `scripts/library_sql.py` 和 `tests/test_library_sql.py` 验证；不能声称三库的 contract 工具已经验证第四库。
-
-该库保留热词、译文、官方别名、同步元信息和两类导入／修订历史。普通 `iterdump` 对它的虚拟表 schema 无法直接还原，因此新格式保留全部业务数据与行身份、结构、索引、触发器、自增计数，并从内容表重建派生 FTS5 shadow 存储。恢复检查完整规范 SQL SHA、逻辑表行数、数据库完整性和 FTS 一致性；不要求派生索引分段、虚表 DDL 空白或数据库页布局相同。未知虚拟表／分词器/schema 拒绝，库二进制与在线 WAL/SHM 不入 Git。现场库仍是最新可变数据，SQL 仅作时间点检查点。
-
-本次源一致备份的普通 `integrity_check` 通过，但 FTS5 外部内容一致性检查失败；因此显式登记 `fts_source_consistent: false` 和 `rebuild_from_preserved_content` 策略。保留业务全文及私有原始备份，恢复库的 FTS 一致性通过；不能声称所有陈旧索引查询与重建结果相同。这次不修复在线索引。新格式需要 SQLite 3.37+ 和 FTS5 支持。
-
-新增表、索引、查询、资料格式、缓存或数据库服务相关源码都在此主仓库修改；新增业务功能需要需求明确后再实现。保持 `database/migrations/` 不可变的有序迁移记录，并按其中 README 增加适用版本、测试和恢复门禁。当前仅实现 v1 基线检查/初始化，不存在通用生产升级器。
-
-资料变更继续保留原 ID、正文、收藏/备注和来源绑定，不按相似名称自动合并。资料内容修改后，需要重新导出/核验 snapshot 数据；结构变化还必须更新契约与专项测试，不能靠修改哈希掩盖未验收变更。
-
-生产库要先用 SQLite backup API 得到一致副本，再在隔离副本运行迁移和验收。禁止直接拷贝在线 `.db`，禁止覆盖 WAL/SHM，禁止把浏览器缓存、API key、Cookie、令牌或含鉴权 URL 写入公开 fixture、SQL、日志或收据。公开前的凭证扫描覆盖当前文件及可达 Git 历史；允许提示词公开不等于允许凭证公开。
+- Gallery `tags_cache.db` 以 `gallery_fts5_v1` 规范 SQL 存于 `snapshot/library/sql/gallery_tags_cache.db/`，由 `scripts/library_sql.py` 与 `tests/test_library_sql.py` 校验（恢复时从内容表重建派生 FTS5 shadow）。
+- 未来任何表/索引/触发器变更均先在主 Git 新增有序迁移记录（不得重写 `v1`/`v2` 已发布基线），在隔离副本验收后再安排停服或安静窗口执行。严禁直接拷贝运行中 `.db`、删除活动 WAL/SHM 或把私密凭据写入公开 fixture/SQL/收据。

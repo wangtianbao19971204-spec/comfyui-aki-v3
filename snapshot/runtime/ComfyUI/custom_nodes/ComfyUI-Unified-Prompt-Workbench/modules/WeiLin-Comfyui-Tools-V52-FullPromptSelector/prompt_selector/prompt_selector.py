@@ -757,8 +757,14 @@ def _library_store_shutdown():
             maintenance.shutdown()
         except Exception as error:  # noqa: BLE001 - shutdown must never raise
             logger.warning("[Workbench] library store maintenance shutdown failed: %s", error)
-        return
-    _library_store_export_on_exit()
+    else:
+        _library_store_export_on_exit()
+    instance = _LIBRARY_STORE_STATE.get("instance")
+    if instance is not None:
+        try:
+            instance.close()
+        except Exception as error:  # noqa: BLE001 - shutdown must never raise
+            logger.warning("[Workbench] library store close failed: %s", error)
 
 
 atexit.register(_library_store_shutdown)

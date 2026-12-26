@@ -1,6 +1,14 @@
-# UAP、子图、部位细化与二放
+# 工作流体系：MOSS-First 原生模块化流程与历史 UAP / 后处理套件
 
-文档修订：2026-11-15。
+文档修订：2026-12-26。
+
+## MOSS-First 主力工作流（ComfyUI 0.42.0+ 现行）
+
+- **主力模块化生图**：[MOSS_模块化生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json)（唯一生成脚本 [build_moss_modular_workflow.py](../../../snapshot/runtime/production_tools/build_moss_modular_workflow.py)），基于 ComfyUI 0.42.0 原生 `definitions.subgraphs`，零 UAP 元数据污染，内置画布 `CreateBoundingBoxes` + `MOSSImageLayoutPrompt`、可选 `ComfyUI-MOSS-27B-Planner`、独立 LoRA Manager（仅连 MODEL、断开 CLIP）及顶部 `Fast Groups Muter (rgthree)` 六路模块开关（`开关-01`..`开关-06`），已被 [model_sources.py](../../../scripts/model_sources.py) 设为默认主工作流绑定。
+- **主力指令编辑**：[MOSS_指令编辑_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_指令编辑_v1.json)，使用 `MOSS Image SFT BF16` + `MOSS Image Edit LoRA` + `Qwen3.5 9B BF16` + `Flux2 VAE`，零 UAP 元数据污染。
+- **专项档案与防回归**：完整模块设计、27B 显存接力与独立提示词服务详见 [MOSS-First 架构档案](moss.md)；工作流合法性与零 UAP 污染由 [test_paths_and_skills.py](../../../tests/test_paths_and_skills.py) 守卫。历史 `UAP统一生产工作台_v2.json`、Anima/Krea2 套件与 `MOSS_精简生产_v1.json` 保留于仓内供追溯与对照。
+
+---
 
 2026-10-11 Krea2 默认底模：上一轮对照证明深度 ControlNet-LoRA 在非蒸馏底模上生效、在当前 Turbo 底模上不可用（Turbo 强度 4 还会把成图打散成噪声），因此把 K2 分支默认底模换成 `Krea2-Anime v2.0 BF16` 并把该底模需要的采样档位一并写入（步数 8→24、CFG 1→3.5、scheduler simple→normal；sampler 与 denoise 不变）。其余参数、LoRA 栈、提示词、种子、尺寸、控制强度与所有开关默认值保持。隔离验收：新默认配置下"关控制"与"开控制（姿势深度）"平均绝对差 89.12、变化 97.3% 像素；两文件已限定部署并重启（运行区 SHA `ceeeee13…`、进程 15244），运行区实页以默认提示词跑通一次完整生产链路（控制开、姿势档，输出 `_codex_qa/krea2_default_base_20261011/krea2_00001_.png`）。见[底模变更](../changes/runtime-workflows/2026-10-11-krea2-anime-default-base.md)。
 
@@ -86,6 +94,8 @@ A29 手阶段：原手部 YOLO 检测框已经纳入画面左侧裸脚区，SAM 
 区域 A1/A29 标准／快速四组通过正规 UI 开关与各自导出实际执行，所选 16 个 child 节点无缓存；四蒙版全空、最终 RGB 与输入相同，仅认证真实 no-hit 检测／透传路径。有命中重绘和画质仍未覆盖。内建手工蒙版编辑器已实际打开、载图并取消；画笔保存往返未测，旧 Impact 自动 SAM 编辑器仍因缺失依赖未修复。各项剩余边界继续在[已知问题](../../KNOWN_ISSUES.md)维护。
 
 ## 更新记录
+
+- 2026-12-26：将 [MOSS_模块化生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json)（构建器 `build_moss_modular_workflow.py`）与 [MOSS_指令编辑_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/MOSS_指令编辑_v1.json) 确立为 MOSS-First 主力生产与编辑流程；确认两者及 `生产扩展_丝袜纹理修复.json`（工作流与模板一致）均无 UAP 元数据污染，由 `tests/test_paths_and_skills.py` 守卫。详见 [MOSS-First 架构档案](moss.md) 与 [重构变更说明](../changes/runtime-moss/2026-12-26-moss-first-refactor.md)。
 
 - 2026-11-15：新增构建器 [build_uap_standalone_suite.py](../../../snapshot/runtime/production_tools/build_uap_standalone_suite.py) 与专项测试 [test_uap_standalone_suite.cjs](../../../snapshot/runtime/production_tools/test_uap_standalone_suite.cjs)，将日常套件拉齐为 8 个对等独立轻量 UAP 工作流：移除 [Krea2_精简生产_v1.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/Krea2_精简生产_v1.json)（含[模板](../../../snapshot/runtime/production_tools/templates/Krea2_精简生产_v1.json)）的深度控制节点与子图（精简为 36 节点 / 47 连线 / 0 子图，保留原提示词、LoRA、底模与采样参数），从合集工作流独立拆分出 [工具_图片反推_提示词提取.json](../../../snapshot/runtime/ComfyUI/user/default/workflows/工具_图片反推_提示词提取.json)（含[模板](../../../snapshot/runtime/production_tools/templates/工具_图片反推_提示词提取.json)，集成 PixAI / JoyCaption / 在线五模型三路反推），并为独立扩展 `04` / `06` / `08` / `09` 补齐完整 UAP 外壳与无重叠布局（已完成运行区限定部署、旧重复工作流归档及 Krea2 生图与 PixAI 反推实机 GPU 核验）。详见[本轮说明](../changes/runtime-workflows/2026-11-15-uap-standalone-workflow-suite.md)。
 

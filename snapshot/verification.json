@@ -1,7 +1,7 @@
 {
-  "time": "2026-11-18T00:38:00.267841+00:00",
+  "time": "2026-12-26T13:15:37.006764+00:00",
   "pass": true,
-  "entry_count": 9635,
+  "entry_count": 11029,
   "failures": [],
   "reviewed_security_fixtures": [
     {
@@ -17,16 +17,16 @@
   ],
   "cache": {
     "mode": "local-snapshot-fingerprints",
-    "state": "warm",
+    "state": "policy_changed",
     "written": true,
-    "hashed_files": 62,
-    "hashed_bytes": 7052778,
-    "joined_hashed_bytes": 0,
-    "content_scanned_files": 60,
-    "reused_content_scans": 9710,
-    "reused_joined_hashes": 19,
-    "unchanged_directories": 1487,
-    "directory_count": 1508,
+    "hashed_files": 11166,
+    "hashed_bytes": 1774633992,
+    "joined_hashed_bytes": 1031261601,
+    "content_scanned_files": 11164,
+    "reused_content_scans": 0,
+    "reused_joined_hashes": 0,
+    "unchanged_directories": 0,
+    "directory_count": 1666,
     "all_names_and_metadata_checked": true,
     "publication_evidence": false
   }

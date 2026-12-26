@@ -131,6 +131,114 @@ def payload_metadata(root, files, repo):
     return total
 
 
+def _resolve_external_path(root, value, repo):
+    require(isinstance(value, str) and bool(value.strip()))
+    candidate = Path(value)
+    if candidate.is_absolute():
+        path = plain_path(value)
+    else:
+        path = relative_path(root, value)
+    require(not path.is_relative_to(repo))
+    return path
+
+
+def _inspect_v2(repo, reader, index, head, clean, result):
+    require(index.get('status') in {'ACCEPTED_TWO_TIER_BACKUP', 'ACCEPTED_CRITICAL_SCOPE_BACKUP'})
+    batch_id = index.get('batch_id')
+    require(isinstance(batch_id, str) and bool(batch_id.strip()))
+    require(plain_path(index['main_git']) == repo)
+    root = plain_path(index['backup_root'])
+    require(not root.is_relative_to(repo))
+    src_disk = index['source_disk_index']
+    dst_disk = index['target_disk_index']
+    require(type(src_disk) is int and type(dst_disk) is int and src_disk >= 0 and dst_disk >= 0 and src_disk != dst_disk)
+
+    hot_receipt_path = _resolve_external_path(root, index['hot_backup_receipt'], repo)
+    hot = decode(reader.read(hot_receipt_path, index['hot_backup_receipt_sha256']))
+    require(hot.get('schema') == 2 and hot.get('kind') == 'online-db-hot-backup')
+    captured = timestamp(hot['created_at'])
+    databases = hot.get('databases')
+    require(isinstance(databases, dict) and 0 < len(databases) <= 256)
+
+    seen = set()
+    payload_bytes = 0
+    payload_files = 0
+    hot_root = hot_receipt_path.parent
+    for db_key, row in databases.items():
+        require(isinstance(db_key, str) and bool(db_key.strip()) and isinstance(row, dict))
+        require(row.get('integrity_check') == 'ok')
+        sha(row['sha256'])
+        expected_bytes = count(row['bytes'])
+        target_path = _resolve_external_path(hot_root, row['target'], repo)
+        key = str(target_path).casefold()
+        require(key not in seen)
+        seen.add(key)
+        info = unlinked(target_path)
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size == expected_bytes)
+        payload_bytes += info.st_size
+        payload_files += 1
+
+    non_secret_files = hot.get('non_secret_files', {})
+    require(isinstance(non_secret_files, dict) and len(non_secret_files) <= 256)
+    for file_key, row in non_secret_files.items():
+        require(isinstance(file_key, str) and bool(file_key.strip()) and isinstance(row, dict))
+        sha(row['sha256'])
+        expected_bytes = count(row['bytes'])
+        target_path = _resolve_external_path(hot_root, row['target'], repo)
+        key = str(target_path).casefold()
+        require(key not in seen)
+        seen.add(key)
+        info = unlinked(target_path)
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size == expected_bytes)
+        payload_bytes += info.st_size
+        payload_files += 1
+
+    bundle_info = index['git_bundle']
+    require(isinstance(bundle_info, dict))
+    bundle_path = _resolve_external_path(root, bundle_info['path'], repo)
+    require(bundle_path.is_relative_to(root) and bundle_path != root)
+    bundle_stat = unlinked(bundle_path)
+    expected_bundle_bytes = count(bundle_info['bytes'])
+    require(stat.S_ISREG(bundle_stat.st_mode) and bundle_stat.st_nlink == 1
+            and bundle_stat.st_size == expected_bundle_bytes and bundle_stat.st_size > 0)
+    sha(bundle_info['sha256'])
+    commit = bundle_info['commit']
+    require(isinstance(commit, str) and re.fullmatch('[0-9a-f]{40}', commit))
+    version = bundle_info['version']
+    require(isinstance(version, str) and re.fullmatch(r'\d+\.\d+\.\d+', version))
+
+    excluded = index.get('excluded', list(EXCLUSIONS))
+    require(isinstance(excluded, list) and excluded and all(item in EXCLUSIONS for item in excluded))
+    accepted = timestamp(index.get('created_at', hot['created_at']))
+    reader.stable()
+    result.update({
+        'schema': 2,
+        'backup_tier': 'two_tier_hot_and_cold',
+        'status': 'accepted_receipt',
+        'recorded_acceptance': True,
+        'receipt_chain_verified': True,
+        'payload_paths_and_sizes_checked': True,
+        'batch_id': batch_id,
+        'source_disk_index': src_disk,
+        'target_disk_index': dst_disk,
+        'hot_backup_receipt_sha256': index['hot_backup_receipt_sha256'],
+        'git_bundle_bytes': bundle_stat.st_size,
+        'metadata_files_checked': len(reader.reads),
+        'captured_at': captured,
+        'accepted_at': accepted,
+        'source_commit': commit,
+        'source_version': version,
+        'head_matches_backup': head == commit,
+        'working_tree_changes_included': False,
+        'current_checkout_covered': head == commit and clean,
+        'payload_files': payload_files,
+        'sqlite_databases': len(databases),
+        'payload_bytes': payload_bytes,
+        'excluded': excluded,
+    })
+    return result
+
+
 def inspect(repo, index_path, head, clean):
     """Fail closed in the backup section; no external exception text is returned."""
     result = {
@@ -147,6 +255,8 @@ def inspect(repo, index_path, head, clean):
         repo = Path(repo).resolve()
         reader = EvidenceReader(repo)
         index = decode(reader.read(plain_path(str(index_path))))
+        if index.get('schema') == 2:
+            return _inspect_v2(repo, reader, index, head, clean, result)
         require(index['schema'] == 1 and index['status'] == 'ACCEPTED_CRITICAL_SCOPE_BACKUP')
         require(plain_path(index['main_git']) == repo)
         root = plain_path(index['backup_root'])
@@ -245,6 +355,19 @@ def lines(report):
         return ['备份状态：回执或副本' + ('不可访问' if state == 'unavailable' else '核验失败') + '，不能确认备份有效；不会自动删除。']
     coverage = '覆盖当前干净提交' if report['current_checkout_covered'] else '不覆盖当前完整工作树，需另行备份新增修改'
     local_time = datetime.fromisoformat(report['captured_at']).astimezone().isoformat(timespec='seconds')
+    if report.get('schema') == 2:
+        return [
+            '备份状态：已核验双层单热备 + 异盘冷备回执（schema v2，物理盘 #'
+            + str(report['source_disk_index']) + ' -> #' + str(report['target_disk_index']) + '）。',
+            '热备时间（本机时区）：' + local_time + '；源码 v' + report['source_version'] + ' / ' + report['source_commit'][:12]
+            + '；Git bundle ' + f"{report['git_bundle_bytes']:,}" + ' 字节。',
+            '备份覆盖：' + coverage + '；本地单份热备仅保留最新校验态，异盘冷备不含后续新增写入。',
+            '备份范围：主仓 Git bundle 与在线 SQLite 单热备；热备校验 '
+            + str(report['sqlite_databases']) + ' 个 SQLite 数据库（integrity_check=ok）、共 '
+            + str(report['payload_files']) + ' 文件。',
+            '未包含：' + '、'.join(EXCLUSIONS[item] for item in report['excluded']) + '。',
+            '核验边界：未重算有效载荷哈希、未重新核验物理磁盘/权限、未做启动验收；不自动备份或清理。',
+        ]
     return [
         '备份状态：已有异盘备份验收记录；本次回执链、文件存在和大小核验通过。',
         '备份时间（本机时区）：' + local_time + '；源码 v' + report['source_version'] + ' / ' + report['source_commit'][:12],

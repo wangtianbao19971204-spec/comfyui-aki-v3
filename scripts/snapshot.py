@@ -253,8 +253,10 @@ def manifest_path_failures(manifest):
 
     if not isinstance(manifest, dict) or not isinstance(manifest.get('files'), list) or not isinstance(manifest.get('metadata_files', []), list):
         return [{'path': 'manifest.json', 'reason': 'invalid_manifest_structure'}]
-    if manifest.get('library_authority') not in (None, 'sqlite', 'json'):
+    if manifest.get('library_authority') not in (None, 'sqlite', 'json', 'external'):
         failures.append({'path': 'manifest.json', 'reason': 'invalid_library_authority'})
+    if manifest.get('library_mode') not in (None, 'inline', 'external'):
+        failures.append({'path': 'manifest.json', 'reason': 'invalid_library_mode'})
     if manifest.get('library_json_export') not in (None, 'authority', 'compatibility_export', 'absent'):
         failures.append({'path': 'manifest.json', 'reason': 'invalid_library_json_export'})
     claim('manifest.json', payloads, payload_parents, 'reserved-manifest')
@@ -288,6 +290,9 @@ def manifest_path_failures(manifest):
                 if (not isinstance(summary, dict) or summary.get('profile') != profile
                         or summary.get('schema_version') not in LIBRARY_SCHEMA_VERSIONS
                         or not isinstance(summary.get('counts'), dict)
+                        or (summary.get('schema_version') == '2'
+                            and (not isinstance(summary.get('counts', {}).get('library_journal'), int)
+                                 or summary['counts']['library_journal'] < 0))
                         or summary.get('counts', {}).get('prompts') != summary.get('prompt_count')
                         or summary.get('counts', {}).get('categories') != summary.get('category_count')
                         or not isinstance(summary.get('prompt_count'), int)
@@ -354,19 +359,92 @@ def upstream(path, root):
     return result
 
 
-def health():
+def _production_plugins(root=None):
+    candidates = []
+    if root is not None:
+        candidates.append(Path(root) / 'production_tools/profiles.json')
+    candidates.append(REPO / 'snapshot/runtime/production_tools/profiles.json')
+    for path in candidates:
+        if path.is_file():
+            profiles = json.loads(path.read_text(encoding='utf-8-sig'))
+            production = profiles.get('production')
+            if isinstance(production, list):
+                return set(production)
+    return set()
+
+
+def health(root=None):
     def get(route):
         with urllib.request.urlopen('http://127.0.0.1:8188' + route, timeout=10) as response:
             return json.load(response)
+    stats = get('/system_stats')
+    if not isinstance(stats, dict) or not stats.get('system'):
+        raise RuntimeError('ComfyUI system_stats unavailable')
     queue = get('/queue')
     if queue['queue_running'] or queue['queue_pending']:
         raise RuntimeError('Queue busy; capture was not started/completed')
-    status = get('/unified-workbench/status')
-    if status.get('degraded') or not all(m['ready'] for m in status['modules']):
-        raise RuntimeError('Workbench not ready')
+    plugins = _production_plugins(root)
+    if 'ComfyUI-Unified-Prompt-Workbench' in plugins:
+        status = get('/unified-workbench/status')
+        if status.get('degraded') or not all(m['ready'] for m in status['modules']):
+            raise RuntimeError('Workbench not ready')
+        modules = status['modules']
+        mode = 'workbench'
+    else:
+        modules = []
+        mode = 'moss-standalone'
     import psutil
     listeners = sorted({c.pid for c in psutil.net_connections(kind='tcp') if c.status == psutil.CONN_LISTEN and c.laddr.port == 8188})
-    return {'queue': {'running': 0, 'pending': 0}, 'listeners': [{'pid': pid, 'created': psutil.Process(pid).create_time()} for pid in listeners], 'modules': status['modules']}
+    return {
+        'mode': mode,
+        'system_version': stats.get('system', {}).get('comfyui_version'),
+        'queue': {'running': 0, 'pending': 0},
+        'listeners': [{'pid': pid, 'created': psutil.Process(pid).create_time()} for pid in listeners],
+        'modules': modules,
+    }
+
+
+def retired_runtime_paths():
+    """Return reviewed retired runtime path prefixes excluded from future capture."""
+    registry = REPO / 'governance/retired-runtime-paths.json'
+    if not registry.is_file():
+        return ()
+    data = json.loads(registry.read_text(encoding='utf-8'))
+    if not isinstance(data, dict) or data.get('schema') != 1 or not isinstance(data.get('retired_prefixes'), list):
+        raise ValueError('Invalid retired-runtime-paths registry')
+    prefixes = []
+    for item in data['retired_prefixes']:
+        if not isinstance(item, str) or not item:
+            raise ValueError('Invalid retired runtime path prefix')
+        trimmed = item.rstrip('/')
+        portable_parts(trimmed)
+        prefixes.append((trimmed + '/' if item.endswith('/') else trimmed).casefold())
+    return tuple(prefixes)
+
+
+def is_retired_runtime_path(relative, retired_prefixes):
+    folded = relative.casefold()
+    for prefix in retired_prefixes:
+        if prefix.endswith('/'):
+            if folded.startswith(prefix) or folded == prefix[:-1]:
+                return True
+        elif folded == prefix or folded.startswith(prefix + '/'):
+            return True
+    return False
+
+
+def library_user_data_dir(root):
+    override = os.environ.get('WEILIN_USER_DATA_DIR', '').strip()
+    if override:
+        candidate = Path(override).expanduser()
+        if not candidate.is_absolute():
+            candidate = (Path(root) / candidate).resolve()
+        else:
+            candidate = candidate.resolve()
+        if is_link(candidate):
+            raise ValueError('WEILIN_USER_DATA_DIR must not be a symlink or reparse point')
+        return candidate
+    return Path(root) / LIBRARY
 
 
 def prompt_assistant_text_exports(root):
@@ -385,8 +463,11 @@ def prompt_assistant_text_exports(root):
 def selected_sources(root, registered_manifest=None):
     selected = {}
     omitted = []
+    retired = retired_runtime_paths()
     def offer(file):
         rel = file.relative_to(root).as_posix()
+        if retired and is_retired_runtime_path(rel, retired):
+            omitted.append({'path': rel, 'reason': 'retired_runtime_path'}); return
         if rel in LEGACY_SELECTOR_FILES or rel.casefold() in PROMPT_ASSISTANT_SOURCE_KEYS:
             return  # Reviewed mutable text has one owner: reversible library exports.
         name = file.name.lower()
@@ -505,8 +586,9 @@ def library_export_plan(root):
     keeps ``data.json`` as the required fallback authority.
     """
     root = Path(root)
-    prompt_dir = root / LIBRARY_PROMPT_STORE
-    has_store = (root / LIBRARY_STORE).is_file()
+    user_data = library_user_data_dir(root)
+    prompt_dir = user_data / 'prompt_selector'
+    has_store = (prompt_dir / 'library.sqlite3').is_file()
     files = []
     for name in LIBRARY_TEXT_FILES:
         source = prompt_dir / name
@@ -515,20 +597,26 @@ def library_export_plan(root):
                 continue
             raise FileNotFoundError(source)
         item = {'source': LIBRARY_PROMPT_STORE + '/' + name,
+                'source_file': source,
                 'payload_path': 'library/json/' + name}
         if name == 'data.json':
             item['role'] = 'compatibility_export' if has_store else 'authority'
         files.append(item)
     return {'has_store': has_store, 'authority': 'sqlite' if has_store else 'json',
-            'files': files}
+            'user_data_dir': user_data, 'files': files}
 
 
-def sqlite_export(out, root, source_relative, payload_path, sql_format=ITERDUMP, profile=None):
+def sqlite_export(out, root, source_relative, payload_path, sql_format=ITERDUMP, profile=None, *, source_file=None):
     """Dump one database from an online-consistent backup and return its manifest entry."""
     out, root = Path(out), Path(root)
     if profile is not None and (sql_format != ITERDUMP or profile not in LIBRARY_PROFILES):
         raise ValueError('Unsupported prompt library SQL profile')
-    source = unlinked_source(root, source_relative)
+    if source_file is not None:
+        source = Path(source_file)
+        if is_link(source):
+            raise ValueError('Linked runtime source is not captured: ' + source_relative)
+    else:
+        source = unlinked_source(root, source_relative)
     if not source.is_file():
         raise FileNotFoundError(source)
     before = database_state(source)
@@ -564,16 +652,19 @@ def sqlite_export(out, root, source_relative, payload_path, sql_format=ITERDUMP,
     return entry
 
 
-def capture(root, out, offline=False):
+def capture(root, out, offline=False, library_mode='inline'):
+    if library_mode not in {'inline', 'external'}:
+        raise ValueError('Unsupported library_mode: ' + str(library_mode))
     root, out = root.resolve(), out.resolve()
     if out.exists():
         raise FileExistsError('Destination must be new; existing snapshots are never overwritten')
     if root == out or out.is_relative_to(root / 'ComfyUI'):
         raise ValueError('Capture must not target the running ComfyUI tree')
     selected, omitted, plugins = selected_sources(root)
-    runtime_before = None if offline else health()
+    runtime_before = None if offline else health(root)
     out.mkdir(parents=True)
     entries = []
+    source_files = {}
     print('Capturing runtime source and workflows...', flush=True)
     for rel, file in sorted(selected.items()):
         target = safe_path(out, payload_relative(rel))
@@ -583,44 +674,56 @@ def capture(root, out, offline=False):
         if digest(target) != before or digest(file) != before:
             raise RuntimeError('Source changed during capture: ' + rel)
         entries.append({'source': rel, 'path': target.relative_to(out).as_posix(), 'sha256': before, 'bytes': target.stat().st_size, 'kind': 'file'})
-    print('Capturing authoritative library bytes in reversible chunks...', flush=True)
-    library = root / LIBRARY
-    library_plan = library_export_plan(root)
-    text_exports = [(root / item['source'], item['payload_path'], item.get('role'))
-                    for item in library_plan['files']]
-    text_exports.extend((root / relative, 'library/random_templates/' + Path(relative).name, None) for relative in RANDOM_TEMPLATES)
-    text_exports.extend((root / relative, 'library/legacy_selector/' + Path(relative).name, None) for relative in LEGACY_SELECTOR_FILES)
-    text_exports.extend((source, payload_path, None) for source, payload_path in prompt_assistant_text_exports(root))
-    unreviewed_templates = {file.relative_to(root).as_posix() for file in (library.parent / 'random_tag').glob('*.json')} - set(RANDOM_TEMPLATES)
-    if unreviewed_templates:
-        raise ValueError('Review new random templates before capture: ' + ', '.join(sorted(unreviewed_templates)))
-    for source, payload_path, role in text_exports:
-        source = unlinked_source(root, source.relative_to(root).as_posix())
-        if not source.exists():
-            raise FileNotFoundError(source)
-        before = digest(source)
-        destination = out / payload_path
-        parts = split_file(source, destination)
-        if digest(source) != before:
-            raise RuntimeError('Library changed during capture: ' + source.name)
-        entry = {'source': source.relative_to(root).as_posix(), 'path': destination.relative_to(out).as_posix(), 'kind': 'chunks', 'sha256': before, 'bytes': source.stat().st_size, 'parts': parts}
-        if role:
-            entry['role'] = role
-        entries.append(entry)
-    print('Online-consistent SQLite backups and SQL exports...', flush=True)
-    for source in sorted(library.glob('*.db')):
-        if source.name not in LIBRARY_DATABASES:
-            omitted.append({'path': source.relative_to(root).as_posix(), 'reason': 'database_not_in_reviewed_contract'})
-    for source in sorted((root / LIBRARY_PROMPT_STORE).glob('*')):
-        if (source.is_file() and source.suffix.lower() in {'.sqlite', '.sqlite3'}
-                and source.relative_to(root).as_posix() != LIBRARY_STORE):
-            omitted.append({'path': source.relative_to(root).as_posix(), 'reason': 'database_not_in_reviewed_contract'})
-    database_exports = [(LIBRARY + '/' + name, 'library/sql/' + name, ITERDUMP, None) for name in LIBRARY_DATABASES]
-    database_exports.append((GALLERY_DATABASE, 'library/sql/gallery_tags_cache.db', GALLERY_FTS5, None))
-    if library_plan['has_store']:
-        database_exports.append((LIBRARY_STORE, 'library/sql/library.sqlite3', ITERDUMP, LIBRARY_STORE_PROFILE))
-    for source_relative, payload_path, sql_format, profile in database_exports:
-        entries.append(sqlite_export(out, root, source_relative, payload_path, sql_format, profile))
+        source_files[rel] = file
+    library = library_user_data_dir(root)
+    if library_mode == 'inline':
+        print('Capturing authoritative library bytes in reversible chunks...', flush=True)
+        library_plan = library_export_plan(root)
+        text_exports = [(item['source_file'], item['source'], item['payload_path'], item.get('role'))
+                        for item in library_plan['files']]
+        text_exports.extend((root / relative, relative, 'library/random_templates/' + Path(relative).name, None) for relative in RANDOM_TEMPLATES)
+        text_exports.extend((root / relative, relative, 'library/legacy_selector/' + Path(relative).name, None) for relative in LEGACY_SELECTOR_FILES)
+        text_exports.extend((source, source.relative_to(root).as_posix(), payload_path, None) for source, payload_path in prompt_assistant_text_exports(root))
+        random_tag_dir = (root / LIBRARY).parent / 'random_tag'
+        unreviewed_templates = ({file.relative_to(root).as_posix() for file in random_tag_dir.glob('*.json')} - set(RANDOM_TEMPLATES)) if random_tag_dir.is_dir() else set()
+        if unreviewed_templates:
+            raise ValueError('Review new random templates before capture: ' + ', '.join(sorted(unreviewed_templates)))
+        for source, source_rel, payload_path, role in text_exports:
+            if source.is_relative_to(root):
+                source = unlinked_source(root, source.relative_to(root).as_posix())
+            elif is_link(source):
+                raise ValueError('Linked runtime source is not captured: ' + source_rel)
+            if not source.exists():
+                raise FileNotFoundError(source)
+            before = digest(source)
+            destination = out / payload_path
+            parts = split_file(source, destination)
+            if digest(source) != before:
+                raise RuntimeError('Library changed during capture: ' + source.name)
+            entry = {'source': source_rel, 'path': destination.relative_to(out).as_posix(), 'kind': 'chunks', 'sha256': before, 'bytes': source.stat().st_size, 'parts': parts}
+            if role:
+                entry['role'] = role
+            entries.append(entry)
+            source_files[source_rel] = source
+        print('Online-consistent SQLite backups and SQL exports...', flush=True)
+        for source in sorted(library.glob('*.db')):
+            if source.name not in LIBRARY_DATABASES:
+                omitted.append({'path': LIBRARY + '/' + source.name, 'reason': 'database_not_in_reviewed_contract'})
+        prompt_store_dir = library / 'prompt_selector'
+        for source in sorted(prompt_store_dir.glob('*')) if prompt_store_dir.is_dir() else []:
+            if (source.is_file() and source.suffix.lower() in {'.sqlite', '.sqlite3'}
+                    and source.name != 'library.sqlite3'):
+                omitted.append({'path': LIBRARY_PROMPT_STORE + '/' + source.name, 'reason': 'database_not_in_reviewed_contract'})
+        database_exports = [(LIBRARY + '/' + name, 'library/sql/' + name, ITERDUMP, None, library / name) for name in LIBRARY_DATABASES]
+        database_exports.append((GALLERY_DATABASE, 'library/sql/gallery_tags_cache.db', GALLERY_FTS5, None, None))
+        if library_plan['has_store']:
+            database_exports.append((LIBRARY_STORE, 'library/sql/library.sqlite3', ITERDUMP, LIBRARY_STORE_PROFILE, prompt_store_dir / 'library.sqlite3'))
+        for source_relative, payload_path, sql_format, profile, source_override in database_exports:
+            entries.append(sqlite_export(out, root, source_relative, payload_path, sql_format, profile, source_file=source_override))
+            source_files[source_relative] = source_override if source_override is not None else (root / source_relative)
+    else:
+        print('Library mode is external; skipping inline library chunks and SQLite dumps...', flush=True)
+        library_plan = {'has_store': False, 'authority': 'external', 'files': []}
     print('Recording models and external library media (no weight/media copying)...', flush=True)
     inventory = out / 'inventory'; inventory.mkdir()
     model_files = []
@@ -637,9 +740,13 @@ def capture(root, out, offline=False):
     media_count = media_bytes = 0
     with (inventory / 'library_media.jsonl').open('w', encoding='utf-8', newline='\n') as stream:
         for folder in ['preview', 'preview_thumbnails']:
-            for source in walk(library / 'prompt_selector' / folder, set()):
+            media_dir = library / 'prompt_selector' / folder
+            if not media_dir.is_dir():
+                continue
+            for source in walk(media_dir, set()):
                 stat = source.stat()
-                stream.write(json.dumps({'path': source.relative_to(root).as_posix(), 'bytes': stat.st_size, 'mtime_ns': stat.st_mtime_ns}, ensure_ascii=False) + '\n')
+                rel_media = source.relative_to(root).as_posix() if source.is_relative_to(root) else (LIBRARY_PROMPT_STORE + '/' + folder + '/' + source.relative_to(media_dir).as_posix())
+                stream.write(json.dumps({'path': rel_media, 'bytes': stat.st_size, 'mtime_ns': stat.st_mtime_ns}, ensure_ascii=False) + '\n')
                 media_count += 1; media_bytes += stat.st_size
     save(inventory / 'library_media_summary.json', {'files': media_count, 'bytes': media_bytes, 'media_in_git': False, 'hashes_computed': False})
     all_plugins = [p for p in (root / 'ComfyUI/custom_nodes').iterdir() if p.is_dir() and not p.name.startswith('.') and p.name != '__pycache__']
@@ -665,24 +772,34 @@ def capture(root, out, offline=False):
     save(inventory / 'workflow_models.json', references)
     evidence = out / 'evidence'; evidence.mkdir()
     scope = root / 'benchmark_reports/2026-10-04_part_refinement_pipeline'
-    state = json.loads((scope / 'STATE.json').read_text(encoding='utf-8-sig'))
-    for key in ['latest_receipt','latest_release_receipt','latest_workflow_release_receipt','latest_inference_receipt']:
-        receipt = Path(state[key])
-        dest = evidence / receipt.parent.name
-        for name in ['FINAL_DELIVERY.json','REPORT.txt']:
-            source = receipt.parent / name
-            if source.exists():
-                dest.mkdir(exist_ok=True); shutil.copyfile(source, dest / name)
-    shutil.copyfile(scope / 'STATE.json', evidence / 'production_STATE.json')
+    state_file = scope / 'STATE.json'
+    if state_file.is_file():
+        state = json.loads(state_file.read_text(encoding='utf-8-sig'))
+        for key in ['latest_receipt','latest_release_receipt','latest_workflow_release_receipt','latest_inference_receipt']:
+            if key not in state:
+                continue
+            receipt = Path(state[key])
+            dest = evidence / receipt.parent.name
+            for name in ['FINAL_DELIVERY.json','REPORT.txt']:
+                source = receipt.parent / name
+                if source.exists():
+                    dest.mkdir(exist_ok=True); shutil.copyfile(source, dest / name)
+        shutil.copyfile(state_file, evidence / 'production_STATE.json')
+    else:
+        save(evidence / 'production_STATE.json', {
+            'available': False,
+            'scope': 'benchmark_reports/2026-10-04_part_refinement_pipeline',
+            'reason': 'legacy_state_file_absent',
+        })
     if not offline:
-        runtime_after = health()
+        runtime_after = health(root)
         if runtime_after != runtime_before:
             raise RuntimeError('Runtime identity/readiness changed during capture')
     else:
         runtime_after = None
     # Guard every captured source again after library export, not only at copy time.
     for entry in entries:
-        source = root / entry['source']
+        source = source_files.get(entry['source'], root / entry['source'])
         if entry['kind'] == 'sqlite_sql':
             matches = database_state(source) == {key: entry[key] for key in ('source_main_sha256', 'source_wal_sha256')}
         else:
@@ -692,7 +809,7 @@ def capture(root, out, offline=False):
     metadata = [{'path': file.relative_to(out).as_posix(), 'sha256': digest(file), 'bytes': file.stat().st_size} for folder in [inventory, evidence] for file in walk(folder, set())]
     json_export = next((item.get('role') for item in library_plan['files']
                         if item['payload_path'] == 'library/json/data.json'), 'absent')
-    save(out / 'manifest.json', {'schema':1,'created_at':now(),'source_root':str(root),'files':entries,'metadata_files':metadata,'production_plugins':plugins,'runtime_before':runtime_before,'runtime_after':runtime_after,'library_authority':library_plan['authority'],'library_json_export':json_export,'scope':'Core + production and registered installed plugin sources/support + workflows + six authoritative prompt files + two reviewed random templates + three WeiLin logical SQL databases, the prompt-library SQLite authority and Gallery FTS5 dictionary/history; data.json is an optional compatibility export when the SQLite authority exists; external weights/user media are inventories, not payloads'})
+    save(out / 'manifest.json', {'schema':1,'created_at':now(),'source_root':str(root),'files':entries,'metadata_files':metadata,'production_plugins':plugins,'runtime_before':runtime_before,'runtime_after':runtime_after,'library_mode':library_mode,'library_authority':library_plan['authority'],'library_json_export':json_export,'scope':'Core + production and registered installed plugin sources/support + workflows + six authoritative prompt files + two reviewed random templates + three WeiLin logical SQL databases, the prompt-library SQLite authority and Gallery FTS5 dictionary/history; data.json is an optional compatibility export when the SQLite authority exists; external weights/user media are inventories, not payloads'})
     result = verify(out)
     save(out / 'verification.json', result)
     if not result['pass']:
@@ -832,12 +949,12 @@ def materialize(snapshot, destination):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     commands=parser.add_subparsers(dest='command',required=True)
-    cap=commands.add_parser('capture');cap.add_argument('--runtime',type=Path,required=True);cap.add_argument('--out',type=Path,required=True);cap.add_argument('--offline',action='store_true')
+    cap=commands.add_parser('capture');cap.add_argument('--runtime',type=Path,required=True);cap.add_argument('--out',type=Path,required=True);cap.add_argument('--offline',action='store_true');cap.add_argument('--library-mode',choices=['inline','external'],default='inline')
     ver=commands.add_parser('verify');ver.add_argument('--snapshot',type=Path,default=REPO/'snapshot')
     ver.add_argument('--incremental', action='store_true', help='Reuse local checkout fingerprints; explicit default remains a full scan')
     restore=commands.add_parser('materialize');restore.add_argument('--snapshot',type=Path,default=REPO/'snapshot');restore.add_argument('--dest',type=Path,required=True)
     args=parser.parse_args()
-    if args.command=='capture':capture(args.runtime,args.out,args.offline)
+    if args.command=='capture':capture(args.runtime,args.out,args.offline,library_mode=args.library_mode)
     elif args.command=='verify':
         from snapshot_cache import local_cache
         cache = local_cache(args.snapshot) if args.incremental else None

@@ -72,8 +72,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "StockingTextureStudio",
-        "uap_layout_group": "01 原图与纹理修复"
+        "Node name for S&R": "StockingTextureStudio"
       },
       "widgets_values": [
         "{}"
@@ -103,8 +102,7 @@
       ],
       "outputs": [],
       "properties": {
-        "Node name for S&R": "SaveImage",
-        "uap_layout_group": "03 成品与透明图层"
+        "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
         "StockingRepair/finished"
@@ -134,8 +132,7 @@
       ],
       "outputs": [],
       "properties": {
-        "Node name for S&R": "SaveImage",
-        "uap_layout_group": "03 成品与透明图层"
+        "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
         "StockingRepair/stockings"
@@ -157,9 +154,7 @@
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "properties": {
-        "uap_layout_group": "01 原图与纹理修复"
-      },
+      "properties": {},
       "widgets_values": [
         "1. 打开完整编辑器，直接导入 PNG / JPG / PSD。\n2. 双腿分别修边，检查袜口、脚部与遮挡；各画走向。\n3. 在纹理页选择样式；摩尔纹需先完成深度计算。\n4. 点击“应用到节点”，关闭编辑器后运行。\n5. 成品和透明丝袜图层分别保存到 StockingRepair。\n摩尔纹默认关闭；油光为试验效果，先用低强度预览。\nPSD 在编辑器内导出。建议先完成 2× / 4× 放大，再导入最终尺寸图片修复纹理。\n此工作流独立运行，不包含生成、精修或放大步骤。"
       ]
@@ -211,48 +206,6 @@
   ],
   "config": {},
   "extra": {
-    "uap_workbench": {
-      "version": 1,
-      "activeBranch": "stocking",
-      "viewBranch": "stocking",
-      "stage": "daily",
-      "compactWidgets": false,
-      "branches": [
-        {
-          "id": "stocking",
-          "label": "丝袜纹理修复",
-          "group": "01 原图与纹理修复",
-          "nodeIds": [
-            1,
-            2,
-            3,
-            4
-          ],
-          "modes": {
-            "1": 0,
-            "2": 0,
-            "3": 0,
-            "4": 0
-          },
-          "stages": [
-            {
-              "id": "daily",
-              "label": "导入与修复",
-              "groups": [
-                "01 原图与纹理修复"
-              ]
-            },
-            {
-              "id": "compare",
-              "label": "成品与图层",
-              "groups": [
-                "03 成品与透明图层"
-              ]
-            }
-          ]
-        }
-      ]
-    },
     "ds": {
       "scale": 0.8,
       "offset": [

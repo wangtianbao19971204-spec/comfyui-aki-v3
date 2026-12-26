@@ -23,10 +23,10 @@
       "note": "数量和天数均满足后才可能成为审核候选，不按时间直接删除"
     },
     "mutable_databases": {
-      "proposed_frequency": "每天及导入/迁移前；尚未建立定时任务",
+      "proposed_frequency": "每天及导入/迁移前；按本地单份校验热备 + 异盘冷备两层执行",
       "method": "SQLite backup API 加完整性检查；多库和 JSON 需要同一安静窗口及对应清单",
-      "retention": {"daily": 7, "weekly": 4, "monthly": 6},
-      "always_keep": ["最新已验证备份", "迁移前且仍被恢复链引用的备份"],
+      "retention": "本地单份校验热备 + 异盘冷备（对齐 2026-11-10 用户政策）",
+      "always_keep": ["最新已验证本地单份热备", "最新已验证异盘冷备及迁移前恢复链引用"],
       "destination_requirement": "受控的另一物理磁盘或独立备份介质；同盘文件夹不能声称异盘灾备"
     },
     "private_configuration": {

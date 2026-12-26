@@ -22,15 +22,15 @@ Alternatively connect a single IMAGE and run the node once to supply its editor 
 
 | Original capability | Adapter coverage |
 |---|---|
-| Six styles: lines, knit, coil, loops, grain, experimental oily | Original renderers, density/tilt/auto or manual strength |
+| Six styles: lines, knit, coil, loops, grain, experimental oily (up to 4 mixed layers) | Original renderers, per-layer density/tilt/strength/share, lock-100% or independent amounts, look undo/redo |
 | SAM point selection, small/medium/large candidates, add/subtract | Local SAM ViT-B, GPU by default with a CPU option/fallback; painting remains available without weights |
-| Pixel brush/eraser, regions, split/trace/auto-split/merge, undo/redo | Original Document operations and editor controls |
-| Course guides, mirroring, manual dividers and depth walls | Original solve and editing behavior |
-| Depth, bright, even and PSD-painted sparkles; color exclusion | Original look controls and rendering |
-| Moire effect switch, strength and area; updated oily continuity across occlusions | Pinned upstream `{{UPSTREAM_COMMIT}}`; moire defaults off and requires depth, including for export and node execution |
-| Preset save/replace/load/undo-load/delete | Per-ComfyUI-user storage |
-| Live full/split/100%/200%/problem previews | Original UI adapted to ComfyUI routes |
-| PNG/JPG/PSD input, finished PNG, RGBA fabric, guide PSD | Browser upload/download; PSD can restore artwork and guides |
+| Pixel brush/eraser, regions, split/trace/auto-split/merge, undo/redo | Original Document operations, unique region names and session format 2 |
+| Course guides, centerline smoothing, mirroring, manual dividers and depth walls | Original solve and editing behavior |
+| Sparkles master switch (depth, bright, even, PSD-painted), highlight particles, texture fade & color exclusion | Original look controls, legacy draft migration and seeded particle rendering |
+| Moire effect switch, strength and area; stabilized oil-gloss highlight paths (`_glint_position`, `_oily_absorption`) | Pinned upstream `{{UPSTREAM_COMMIT}}`; moire defaults off and requires depth, including for export and node execution |
+| Preset save/replace/load/undo-load/delete and browser preset file import/export | Per-ComfyUI-user storage plus file import/export |
+| Live full/split/100%/200%/problem previews & UI scale 100%–175% | Original UI adapted to ComfyUI routes, per-user `--k` scale preference |
+| PNG/JPG/PSD input, finished PNG, RGBA fabric, neutral-grey Linear Light texture-only PNG, guide PSD | Browser upload/download; PSD can restore artwork and guides |
 | Chinese/English UI, keyboard controls | Original language assets, per-request translation |
 
 ## Differences, missing coverage and known limits
@@ -51,7 +51,9 @@ Alternatively connect a single IMAGE and run the node once to supply its editor 
 
 ## Review and tests
 
-Current integration validation on 2026-10-11, pinned to **`{{UPSTREAM_COMMIT}}`**: **78 Python tests passed with no skips, including the optional CUDA contracts; 17 frontend tests, 51 synthetic HTTP comparisons and 5 source-export tests passed**. The T0–T5 fixes remain: independent packaging, pristine pinned sources, seams/snap forwarding, request-field coverage, temporary-file retention, and LF/pin-derived version reporting. Exact upstream comparisons explicitly select CPU.
+Current upstream sync validated on 2026-10-31, pinned to **`{{UPSTREAM_COMMIT}}`**: **124 Python CPU contracts passed (plus 2 optional CUDA contracts), 17 frontend tests, 6 source-export contracts and 912 synthetic rendering parity cases (38 fixtures) passed**. Isolated CPU ComfyUI rendered the nodes and exercised `/api/ui-scale` (`100` → `150`, rejecting invalid inputs) and neutral-grey Linear Light texture-only export. In the upstream repository's own test suite, 568 passed, 52 skipped and 11 failed inside `test_glint_position.py` when run on older NumPy/SciPy (falling back to the conservative unchanged path without breaking rendering).
+
+Integration validation on 2026-10-11 against **`e72a262bd917924bc82d45f19992344f2680a303`**: **78 Python tests passed with no skips, including the optional CUDA contracts; 17 frontend tests, 51 synthetic HTTP comparisons and 5 source-export tests passed**. The T0–T5 fixes remain: independent packaging, pristine pinned sources, seams/snap forwarding, request-field coverage, temporary-file retention, and LF/pin-derived version reporting. Exact upstream comparisons explicitly select CPU.
 
 Across three real illustrations and six styles (18 comparisons), CPU pixels and solved fields matched the independent upstream exactly. All GPU regions actually used CUDA and released their private pool. GPU arithmetic was not bit-identical: the maximum channel difference was **9/255** (near-black oily; 411 channels exceeded 2/255); white-leg loops reached 6/255. Side-by-side inspection of the largest-difference crops found no obvious structural change, but this is bounded visual review, not a universal error guarantee. Choose CPU for exact upstream comparison. These renderer comparisons reused fixed depth assets; separate browser checks ran real GPU SAM and depth inference.
 

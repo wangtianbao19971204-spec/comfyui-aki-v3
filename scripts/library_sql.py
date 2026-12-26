@@ -21,12 +21,16 @@ FORMATS = frozenset({ITERDUMP, GALLERY_FTS5})
 # tools must not import runtime plugin code, so the contract is pinned here.
 LIBRARY_STORE_PROFILE = 'prompt_library_store_v1'
 LIBRARY_PROFILES = frozenset({LIBRARY_STORE_PROFILE})
-LIBRARY_SCHEMA_VERSIONS = frozenset({'1'})
-LIBRARY_STORE_TABLES = {
+LIBRARY_SCHEMA_VERSIONS = frozenset({'1', '2'})
+LIBRARY_STORE_CORE_TABLES = {
     'library_meta': ('key', 'value'),
     'categories': ('id', 'name', 'position', 'payload'),
     'category_orders': ('category_id', 'order_json'),
     'prompts': ('id', 'category_id', 'payload'),
+}
+LIBRARY_STORE_TABLES = {
+    **LIBRARY_STORE_CORE_TABLES,
+    'library_journal': ('seq', 'at', 'op', 'prompt_id', 'category_id', 'before', 'after'),
 }
 LIBRARY_STORE_META_SCHEMA = '__schema_version__'
 LIBRARY_STORE_META_TOP_LEVEL_ORDER = '__top_level_order__'
@@ -218,23 +222,32 @@ def library_store_summary(conn):
     """
     tables = {row[0] for row in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'")}
-    missing = [name for name in LIBRARY_STORE_TABLES if name not in tables]
-    if missing:
-        raise ValueError('Prompt library store is missing tables: ' + ', '.join(missing))
-    columns = {}
-    for name, required in LIBRARY_STORE_TABLES.items():
-        present = {row[1] for row in conn.execute('PRAGMA table_info(' + quote_name(name) + ')')}
-        missing_columns = [column for column in required if column not in present]
-        if missing_columns:
-            raise ValueError('Prompt library table %s is missing columns: %s'
-                             % (name, ', '.join(missing_columns)))
-        columns[name] = sorted(present)
+    if 'library_meta' not in tables:
+        raise ValueError('Prompt library store is missing tables: library_meta')
+    meta_columns = {row[1] for row in conn.execute('PRAGMA table_info("library_meta")')}
+    missing_meta_columns = [column for column in LIBRARY_STORE_TABLES['library_meta']
+                            if column not in meta_columns]
+    if missing_meta_columns:
+        raise ValueError('Prompt library table library_meta is missing columns: %s'
+                         % ', '.join(missing_meta_columns))
     meta = {str(key): value for key, value in conn.execute('SELECT key, value FROM library_meta')}
     schema_version = _library_json(meta[LIBRARY_STORE_META_SCHEMA],
                                    'library_meta.' + LIBRARY_STORE_META_SCHEMA) \
         if LIBRARY_STORE_META_SCHEMA in meta else None
     if schema_version not in LIBRARY_SCHEMA_VERSIONS:
         raise ValueError('Unsupported prompt library schema version: %r' % (schema_version,))
+    expected_tables = LIBRARY_STORE_TABLES if schema_version == '2' else LIBRARY_STORE_CORE_TABLES
+    missing = [name for name in expected_tables if name not in tables]
+    if missing:
+        raise ValueError('Prompt library store is missing tables: ' + ', '.join(missing))
+    columns = {}
+    for name, required in expected_tables.items():
+        present = {row[1] for row in conn.execute('PRAGMA table_info(' + quote_name(name) + ')')}
+        missing_columns = [column for column in required if column not in present]
+        if missing_columns:
+            raise ValueError('Prompt library table %s is missing columns: %s'
+                             % (name, ', '.join(missing_columns)))
+        columns[name] = sorted(present)
     if 'last_modified' not in meta:
         raise ValueError('Prompt library store is missing library_meta.last_modified')
     revision = _library_json(meta['last_modified'], 'library_meta.last_modified')
@@ -302,7 +315,7 @@ def library_store_summary(conn):
         'profile': LIBRARY_STORE_PROFILE,
         'schema_version': schema_version,
         'counts': {name: conn.execute('SELECT count(*) FROM ' + quote_name(name)).fetchone()[0]
-                   for name in LIBRARY_STORE_TABLES},
+                   for name in expected_tables},
         'prompt_count': len(prompt_category),
         'category_count': len(category_rows),
         'last_modified': revision,

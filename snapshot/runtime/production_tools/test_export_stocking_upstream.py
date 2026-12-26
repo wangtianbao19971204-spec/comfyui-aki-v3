@@ -58,7 +58,9 @@ class ExportContracts(unittest.TestCase):
         for name in ('studio_document.py', 'guide_solver.py', 'gpu_contours.py',
                      'requirements-cuda13.txt', 'tests/test_guide_solver.py',
                      'tests/test_gpu_contours.py', 'tests/test_request_contract.py',
-                     'tests/test_issue3.py', 'tests/test_retention.py'):
+                     'tests/test_issue3.py', 'tests/test_retention.py',
+                     'tests/test_upstream_rendering.py', 'tests/test_upstream_studio.py',
+                     'tests/test_highlight_update.py'):
             self.assertIn('integrations/comfyui/' + name, actual)
         self.assertFalse(result['upstream_files_modified'])
         self.assertEqual([p for p in actual if p.endswith('.png')],

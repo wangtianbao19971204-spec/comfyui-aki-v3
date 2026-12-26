@@ -248,7 +248,8 @@ def main(argv=None):
     parser.add_argument('--runtime', type=Path)
     parser.add_argument('--api', default='http://127.0.0.1:8188')
     parser.add_argument('--evidence-root', type=Path, default=Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'ComfyUI-LoRA-Imports')
-    parser.add_argument('--cache-db', type=Path, default=Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'ComfyUI-LoRA-Manager/cache/model/comfyui.sqlite')
+    default_lm_dir = Path(os.environ['LORA_MANAGER_SETTINGS_DIR']) if os.environ.get('LORA_MANAGER_SETTINGS_DIR') else Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'ComfyUI-LoRA-Manager'
+    parser.add_argument('--cache-db', type=Path, default=default_lm_dir / 'cache/model/comfyui.sqlite')
     parser.add_argument('--categories', type=Path, help='Reviewed JSON mapping of full SHA256 to category')
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--keep-originals', action='store_true', help='Retain downloaded originals after verified import')

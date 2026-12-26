@@ -1,6 +1,8 @@
 # 本体、插件装配与启动
 
-文档修订：2026-11-15。
+文档修订：2026-12-26。
+
+2026-12-26 更新（MOSS-First 0.42.0 架构）：ComfyUI 本体运行于 **0.42.0**，[main.py](../../../snapshot/runtime/ComfyUI/main.py) 前 30 行继续保留绘世受控启动守卫（`AKI_HUISHI_PROFILE` / `apply_gui_profile`，由 [test_huishi_main_guard.py](../../../tests/test_huishi_main_guard.py) 防回归）。[profiles.json](../../../snapshot/runtime/production_tools/profiles.json) 收敛为 4 档（`production` / `moss-minimal` / `diagnostic` / `maintenance`）：生产配置切为独立 `comfyui-lora-manager`、`ComfyUI-MOSS-27B-Planner`、`rgthree-comfy`（含 Subgraph `LiteGraph.ALWAYS` 补丁）等 12 个 MOSS-First 插件，移除已退休的 `comfyui-easy-use`，并由 [test_launch_and_profiles.py](../../../tests/test_launch_and_profiles.py) 强制禁止 `ComfyUI-Unified-Prompt-Workbench` 与独立 `comfyui-lora-manager` 共存。MOSS 专项见 [MOSS-First 架构档案](moss.md)。
 
 
 2026-10-11 更新：源码 production / diagnostic / anima 白名单用 `ComfyUI-Anima-LoRA-ControlNet-Patch` 替换旧 `ComfyUI-Anima-2.9B-loraPatch`，避免 LoRA 双重映射；其他启动参数保持。隔离 CPU 服务确认 LoRA 与原生 ControlNet 两个 hook 安装。新增原生权重加载器无需搬动模型；已完成限定部署与生产重启，见 [GPU/部署收据](../../receipts/anima_control_gpu_deployment_20261011.json)及 [兼容说明](../training/anima-compat.md)。
@@ -27,11 +29,13 @@ VNCCS 子图执行同步现按冒号路径定位节点，后端与上传 API 复
 
 ## 更新记录
 
+- 2026-12-26：完成 ComfyUI 0.42.0 MOSS-First 插件配置收敛与启动防回归：`profiles.json` 收敛为 4 档（`production` / `moss-minimal` / `diagnostic` / `maintenance`），移除 `comfyui-easy-use`，生产切为独立 `comfyui-lora-manager` 并与历史 Workbench 严格互斥；`rgthree-comfy` 的 `web/comfyui/utils.js` 与 `src_web/comfyui/utils.ts` 同步加固 Subgraph `mode === LiteGraph.ALWAYS` 守卫；新增 `tests/test_huishi_main_guard.py`、`tests/test_launch_and_profiles.py`、`tests/test_rgthree_subgraph_patch.py`。详见[MOSS-First 重构说明](../changes/runtime-moss/2026-12-26-moss-first-refactor.md)。
+
 - 2026-11-15：修复 `ComfyUI-Olm-JoyCaption` 在 ComfyUI 生图模型驻留显存时直接 `device_map="auto"` 退化为磁盘卸载假死且无法响应中断的问题：加载前按精度阈值自动调用 `comfy.model_management.unload_all_models()` 腾退显存，对仍落入 `"disk"` 的异常映射快速报错拦截，并通过 `StoppingCriteria` 逐 token 接入 `processing_interrupted()` 与 `unload_after` 清理保护。新增 `tests/test_olm_joycaption_vram_interrupt.py` 隔离单测通过；源码已写回运行区，待生产服务重启后生效。见[JoyCaption 显存与中断保护](../changes/runtime-core/2026-11-15-joycaption-vram-and-interrupt-guard.md)。
 
 - 2026-10-11：K2 控制链维护工具整理：保留 `production_tools/keep_krea2_control_enabled.py`（分支模式表修正，用 `--write` 应用），移除仅用于比对的过渡脚本`production_tools/align_krea2_branch_modes.py`；两者都不改变运行逻辑，也不触碰权重。见[分支模式修复](../changes/runtime-workflows/2026-10-11-krea2-branch-mode-fix.md)。
 
-- 2026-10-11：K2 分支模式表漂移修复：ranches[k2].modes 曾把 Depth 控制链与姿势工作室（1160/1161/1172/1149）记为静音，而文件里它们是启用态。前端 ctivateBranch 在切分支时按表写 mode，于是从别的分支切到 Krea2 后 Krea2ControlApply 被静音、DazzleSwitch 1187 在 priority 下静默回退到原始模型——控制消失且无报错。现把该链在表里改为启用（其余节点记录不变，预览类仍保持关闭），并同步节点自身 mode 防止再次漂移。见[分支模式修复](../changes/runtime-workflows/2026-10-11-krea2-branch-mode-fix.md)。
+- 2026-10-11：K2 分支模式表漂移修复：`branches[k2].modes` 曾把 Depth 控制链与姿势工作室（1160/1161/1172/1149）记为静音，而文件里它们是启用态。前端 `activateBranch` 在切分支时按表写 mode，于是从别的分支切到 Krea2 后 Krea2ControlApply 被静音、DazzleSwitch 1187 在 priority 下静默回退到原始模型——控制消失且无报错。现把该链在表里改为启用（其余节点记录不变，预览类仍保持关闭），并同步节点自身 mode 防止再次漂移。见[分支模式修复](../changes/runtime-workflows/2026-10-11-krea2-branch-mode-fix.md)。
 
 - 2026-10-11：K2 子图实例的遮罩控件整理：`upload` 端口两侧移除，遮罩下拉留在子图内部（保留原生预览与编辑器），实例收敛为 4 个接线输入与 3 个输出，节点卡不再显示文件控件；导出与实页渲染复核通过。见[子图化变更](../changes/runtime-workflows/2026-10-11-krea2-lineart-subgraph.md)。
 

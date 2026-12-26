@@ -1,10 +1,10 @@
 # 丝袜纹理节点与引导编辑
 
-文档修订：2026-10-31。
+文档修订：2026-11-15。
 
-## 当前上游同步（2026-10-31）
+## 当前上游同步（2026-10-31，导出更新 2026-11-15）
 
-当前 pin 为 `c38be2fe1d3f0b9d768edc78f1ee35ebf6118186`，较 `204a1b8` 前进 5 个提交：油光高光路径稳定化（新增 `_glint_position`／`_oily_absorption`）、导出新增「仅纹理」的 Linear Light 层、界面大小 100–175%、引导导出按写入时的撤销令牌标记已保存且区域名唯一、会话格式升到 2。31 份上游依赖仍按 Git 原始 blob 保存，MIT 原件不变；本地适配继续独立维护。使用与本轮实际验收见[油光路径与仅纹理导出同步](../changes/runtime-stocking-texture/2026-10-31-upstream-oil-gloss.md)及[收据](../../receipts/stocking_upstream_sync_20261031.json)。
+当前 pin 为 `c38be2fe1d3f0b9d768edc78f1ee35ebf6118186`，较 `204a1b8` 前进 5 个提交：油光高光路径稳定化（新增 `_glint_position`／`_oily_absorption`）、导出新增「仅纹理」的 Linear Light 层、界面大小 100–175%、引导导出按写入时的撤销令牌标记已保存且区域名唯一、会话格式升到 2。31 份上游依赖仍按 Git 原始 blob 保存，MIT 原件不变；本地适配继续独立维护。使用与本轮实际验收见[油光路径与仅纹理导出同步](../changes/runtime-stocking-texture/2026-10-31-upstream-oil-gloss.md)及[收据](../../receipts/stocking_upstream_sync_20261031.json)。2026-11-15 同步更新独立插件导出白名单（补入 `test_upstream_rendering.py`、`test_upstream_studio.py`、`test_highlight_update.py`）与两份公开说明模板，用于导出更新独立公开仓 `stocking-texture-comfyui`。
 
 本地适配两处，节点接口与工作流不变：`guide_fields.solve_v` 改为返回 `None` 后，`engine.solve_geometry` 用去掉隔开线重解一次来区分「隔开线遮住走向约束」与「本就没有可用走向」，保留原提示；完整编辑器接入界面大小，取值由 `studio_store.UI_SCALES` 约束，`studio_assets.page` 写入 `<html style="--k: …">`，`studio_api` 新增 `POST /api/ui-scale`（非法值 400 且不改已存偏好，其它方法 405）。引导导出改用 `export.export` 的 `saved` 令牌。两份新原件位于 Git 忽略的 `custom_nodes/` 下，须显式 `git add -f` 纳入。
 

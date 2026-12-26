@@ -25,7 +25,7 @@ import uuid
 REPO = Path(__file__).resolve().parents[1]
 CATALOGUE = 'snapshot/inventory/model_sources.json'
 INVENTORY = 'snapshot/inventory/models.json'
-WORKFLOW = 'ComfyUI/user/default/workflows/UAP统一生产工作台_v2.json'
+WORKFLOW = 'ComfyUI/user/default/workflows/MOSS_模块化生产_v1.json'
 WORKFLOW_SOURCE = 'snapshot/runtime/' + WORKFLOW
 DOCUMENT = 'docs/MODEL_SOURCES.md'
 STATUSES = ('version_metadata', 'upstream_mapping', 'local_derivative', 'unresolved')
