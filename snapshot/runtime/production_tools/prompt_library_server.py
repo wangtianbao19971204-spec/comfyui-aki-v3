@@ -19,6 +19,7 @@ from typing import Any
 from urllib.parse import quote
 
 DEFAULT_DATA_DIR = Path(r"G:\ComfyUI-local\online-dbs\prompt_library")
+DEFAULT_DANBOORU_ZH_DB = Path(r"G:\ComfyUI-local\projects\danbooru-tags-zh\exports\danbooru_tags.sqlite")
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8788
 CACHE_CONTROL = "public, max-age=86400"
@@ -40,6 +41,21 @@ def resolve_data_dir(explicit: Path | str | None = None) -> Path:
     if env_dir:
         return Path(env_dir)
     return DEFAULT_DATA_DIR
+
+
+def resolve_danbooru_zh_db(data_dir: Path) -> Path:
+    env_db = os.environ.get("DANBOORU_TAGS_DB")
+    if env_db:
+        return Path(env_db)
+    local_candidate = data_dir / "danbooru_tags.sqlite"
+    if local_candidate.is_file():
+        return local_candidate
+    try:
+        if data_dir.resolve() == DEFAULT_DATA_DIR.resolve():
+            return DEFAULT_DANBOORU_ZH_DB
+    except OSError:
+        pass
+    return local_candidate
 
 
 def _pick_existing(*candidates: Path) -> Path:
@@ -156,6 +172,7 @@ class PromptLibraryStore:
         self.paths = {
             "library": _pick_existing(ps_dir / "library.sqlite3", self.data_dir / "library.sqlite3"),
             "tags": _pick_existing(self.data_dir / "userdatas_zh_CN_tags.db"),
+            "danbooru_zh": resolve_danbooru_zh_db(self.data_dir),
             "danbooru": _pick_existing(self.data_dir / "userdatas_zh_CN_danbooru.db"),
             "tag_search": _pick_existing(ps_dir / "cache" / "tag_search.v1.db", self.data_dir / "tag_search.v1.db"),
         }
@@ -223,10 +240,15 @@ class PromptLibraryStore:
                 row = tags_conn.execute("SELECT COUNT(*) FROM tag_tags").fetchone()
                 tags_count = int(row[0]) if row else 0
             danbooru_count = 0
-            danbooru_conn = self._conn("danbooru")
-            if danbooru_conn is not None:
-                row = danbooru_conn.execute("SELECT COUNT(*) FROM danbooru_tag").fetchone()
+            danbooru_zh_conn = self._conn("danbooru_zh")
+            if danbooru_zh_conn is not None:
+                row = danbooru_zh_conn.execute("SELECT COUNT(*) FROM tag").fetchone()
                 danbooru_count = int(row[0]) if row else 0
+            else:
+                danbooru_conn = self._conn("danbooru")
+                if danbooru_conn is not None:
+                    row = danbooru_conn.execute("SELECT COUNT(*) FROM danbooru_tag").fetchone()
+                    danbooru_count = int(row[0]) if row else 0
             self._counts_cache = {
                 "categories": len(categories),
                 "prompts": prompts_count,
@@ -373,33 +395,79 @@ class PromptLibraryStore:
                 append_tag_rows(rows)
 
         if len(results) < limit:
-            danbooru_conn = self._conn("danbooru")
-            if danbooru_conn is not None:
+            danbooru_zh_conn = self._conn("danbooru_zh")
+            if danbooru_zh_conn is not None:
                 remaining = limit - len(results)
                 if q:
-                    pattern = f"%{_escape_like(q.lower())}%"
-                    rows = danbooru_conn.execute(
-                        "SELECT id_index, tag, translate, hot FROM danbooru_tag "
-                        "WHERE LOWER(tag) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(translate, '')) LIKE ? ESCAPE '\\' "
-                        "ORDER BY hot DESC LIMIT ?",
-                        (pattern, pattern, remaining),
+                    q_low = q.lower()
+                    q_under = re.sub(r"\s+", "_", q_low)
+                    q_space = q_low.replace("_", " ").strip()
+                    pattern = f"%{_escape_like(q_low)}%"
+                    raw_pattern = f"%{_escape_like(q)}%"
+                    rows = danbooru_zh_conn.execute(
+                        "SELECT t.id, t.tag, t.nai_tag, t.category_name, t.zh, t.count, t.notes "
+                        "FROM tag t "
+                        "WHERE t.tag = ? OR t.nai_tag = ? OR t.zh = ? "
+                        "OR EXISTS (SELECT 1 FROM alias a WHERE a.tag_id = t.id AND a.alias_norm IN (?, ?, ?)) "
+                        "OR LOWER(t.tag) LIKE ? ESCAPE '\\' OR LOWER(t.nai_tag) LIKE ? ESCAPE '\\' "
+                        "OR t.zh LIKE ? ESCAPE '\\' OR t.aliases LIKE ? ESCAPE '\\' "
+                        "ORDER BY (CASE WHEN t.tag = ? OR t.nai_tag = ? THEN 0 "
+                        "WHEN t.zh = ? OR EXISTS (SELECT 1 FROM alias a WHERE a.tag_id = t.id AND a.alias_norm IN (?, ?, ?)) THEN 1 "
+                        "ELSE 2 END) ASC, t.count DESC LIMIT ?",
+                        (
+                            q_under, q_space, q, q_low, q_under, q_space,
+                            pattern, pattern, raw_pattern, raw_pattern,
+                            q_under, q_space, q, q_low, q_under, q_space, remaining,
+                        ),
                     ).fetchall()
                 else:
-                    rows = danbooru_conn.execute(
-                        "SELECT id_index, tag, translate, hot FROM danbooru_tag ORDER BY hot DESC LIMIT ?",
+                    rows = danbooru_zh_conn.execute(
+                        "SELECT id, tag, nai_tag, category_name, zh, count, notes FROM tag ORDER BY count DESC LIMIT ?",
                         (remaining,),
                     ).fetchall()
                 for r in rows:
+                    cat_name = str(r["category_name"] or "")
+                    zh_text = str(r["zh"] or "")
+                    notes_text = str(r["notes"] or "")
+                    desc = f"{zh_text} · {notes_text}" if (zh_text and notes_text) else (zh_text or notes_text)
                     results.append({
                         "source": "danbooru",
-                        "id": int(r["id_index"]),
-                        "text": str(r["tag"] or ""),
-                        "desc": str(r["translate"] or ""),
-                        "group": "Danbooru",
-                        "subgroup": "",
+                        "id": int(r["id"]),
+                        "text": str(r["nai_tag"] or r["tag"] or ""),
+                        "desc": desc[:160],
+                        "group": f"Danbooru·{cat_name}" if cat_name else "Danbooru",
+                        "subgroup": cat_name,
                         "color": "",
-                        "hot": int(r["hot"] or 0),
+                        "hot": int(r["count"] or 0),
                     })
+            else:
+                danbooru_conn = self._conn("danbooru")
+                if danbooru_conn is not None:
+                    remaining = limit - len(results)
+                    if q:
+                        pattern = f"%{_escape_like(q.lower())}%"
+                        rows = danbooru_conn.execute(
+                            "SELECT id_index, tag, translate, hot FROM danbooru_tag "
+                            "WHERE LOWER(tag) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(translate, '')) LIKE ? ESCAPE '\\' "
+                            "ORDER BY hot DESC LIMIT ?",
+                            (pattern, pattern, remaining),
+                        ).fetchall()
+                    else:
+                        rows = danbooru_conn.execute(
+                            "SELECT id_index, tag, translate, hot FROM danbooru_tag ORDER BY hot DESC LIMIT ?",
+                            (remaining,),
+                        ).fetchall()
+                    for r in rows:
+                        results.append({
+                            "source": "danbooru",
+                            "id": int(r["id_index"]),
+                            "text": str(r["tag"] or ""),
+                            "desc": str(r["translate"] or ""),
+                            "group": "Danbooru",
+                            "subgroup": "",
+                            "color": "",
+                            "hot": int(r["hot"] or 0),
+                        })
         return results[:limit]
 
     def resolve_preview(self, filename: str) -> Path | None:

@@ -1,6 +1,6 @@
 # MOSS-First 模块化生图、27B 布局规划与独立提示词库服务
 
-文档修订：2026-12-26。
+文档修订：2026-12-27。
 
 ## 职责与实现
 
@@ -15,7 +15,7 @@
   - 4 档白名单 [profiles.json](../../../snapshot/runtime/production_tools/profiles.json)（`production` / `moss-minimal` / `diagnostic` / `maintenance`），生产启用独立 [comfyui-lora-manager](../../../snapshot/runtime/ComfyUI/custom_nodes/comfyui-lora-manager/web/comfyui/autocomplete.js)（零 `/prompt_selector/` 与 `/library` 死端点）并严禁与历史 Workbench 共存。
   - [rgthree-comfy/web/comfyui/utils.js](../../../snapshot/runtime/ComfyUI/custom_nodes/rgthree-comfy/web/comfyui/utils.js) 与 [src_web/comfyui/utils.ts](../../../snapshot/runtime/ComfyUI/custom_nodes/rgthree-comfy/src_web/comfyui/utils.ts) 同步包含 `mode === LiteGraph.ALWAYS` Subgraph 递归恢复保护。
 - **独立只读提示词库浏览器（端口 8788）**：
-  - [prompt_library_server.py](../../../snapshot/runtime/production_tools/prompt_library_server.py)：零 `prompt_selector` / `dao` / `comfy` / `torch` 导入，强制 `mode=ro` URI 与 `PRAGMA query_only = ON`，直接只读检索外置 `library.sqlite3`、`userdatas_zh_CN_tags.db`、`userdatas_zh_CN_danbooru.db` 与 `tag_search.v1.db`，配合本地知识站（8787）形成双站零耦合查阅体验。
+  - [prompt_library_server.py](../../../snapshot/runtime/production_tools/prompt_library_server.py)：零 `prompt_selector` / `dao` / `comfy` / `torch` 导入，强制 `mode=ro` URI 与 `PRAGMA query_only = ON`，直接只读检索外置 `library.sqlite3`、`userdatas_zh_CN_tags.db`、`tag_search.v1.db` 以及独立 Danbooru 中英标签库 `danbooru_tags.sqlite`（优先 `DANBOORU_TAGS_DB` / 同目录 / `G:\ComfyUI-local\projects\danbooru-tags-zh\exports\danbooru_tags.sqlite`，缺失时兼容旧 `userdatas_zh_CN_danbooru.db`），配合本地知识站（8787）形成双站零耦合查阅体验。
 
 ## 数据与模型边界
 
@@ -35,4 +35,5 @@
 
 ## 更新记录
 
+- 2026-12-27：`prompt_library_server.py`（8788）接入独立仓外 `danbooru_tags.sqlite`（`mode=ro` + `PRAGMA query_only=ON`，支持 `DANBOORU_TAGS_DB` 覆写并兼容旧 `userdatas_zh_CN_danbooru.db`），补充隔离单测 `test_readonly_danbooru_zh_sqlite_fallback_and_write_guard`。
 - 2026-12-26：建立 MOSS-First 独立技术档案并登记至 `docs/technical/catalog.json`；汇总 2026-12-01~02 原生 Subgraph 工作流 / 27B 规划器与 2026-12-26 架构重构、数据库 v2 契约、单热备+异盘冷备及 8 套回归单测。详见[本次变更记录](../changes/runtime-moss/2026-12-26-moss-first-refactor.md)。

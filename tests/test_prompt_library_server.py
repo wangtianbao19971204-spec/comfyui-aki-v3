@@ -131,6 +131,55 @@ class PromptLibraryServerTests(unittest.TestCase):
             self.assertEqual(lib_db.read_bytes(), before_lib)
             self.assertEqual(tags_db.read_bytes(), before_tags)
 
+    def test_readonly_danbooru_zh_sqlite_fallback_and_write_guard(self):
+        server = _load_server_module()
+        with tempfile.TemporaryDirectory(prefix="prompt-lib-danbooru-zh-") as temp:
+            data_dir = Path(temp)
+            db_path = data_dir / "danbooru_tags.sqlite"
+            with contextlib.closing(sqlite3.connect(db_path)) as conn:
+                conn.executescript(
+                    """
+                    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                    CREATE TABLE tag (
+                        id INTEGER PRIMARY KEY,
+                        tag TEXT NOT NULL UNIQUE,
+                        nai_tag TEXT NOT NULL,
+                        category INTEGER NOT NULL,
+                        category_name TEXT NOT NULL,
+                        zh TEXT NOT NULL DEFAULT '',
+                        count INTEGER NOT NULL DEFAULT 0,
+                        aliases TEXT NOT NULL DEFAULT '',
+                        notes TEXT NOT NULL DEFAULT ''
+                    );
+                    CREATE TABLE alias (
+                        alias_norm TEXT NOT NULL,
+                        alias_raw TEXT NOT NULL,
+                        tag_id INTEGER NOT NULL
+                    );
+                    """
+                )
+                conn.execute(
+                    "INSERT INTO tag VALUES (1, 'chisa_(wuthering_waves)', 'chisa (wuthering waves)', 4, 'character', '朽叶千咲（鸣潮）', 3473, 'chisa|千咲', '《鸣潮》的可操作角色')"
+                )
+                conn.execute("INSERT INTO alias VALUES ('千咲', '千咲', 1)")
+                conn.commit()
+
+            before_bytes = db_path.read_bytes()
+            store = server.PromptLibraryStore(data_dir)
+            try:
+                health = store.health()
+                self.assertEqual(health["danbooru_tags"], 1)
+                hits = store.search_tags(query="千咲")
+                self.assertEqual(len(hits), 1)
+                self.assertEqual(hits[0]["text"], "chisa (wuthering waves)")
+                self.assertEqual(hits[0]["source"], "danbooru")
+                self.assertEqual(hits[0]["subgroup"], "character")
+                with self.assertRaises(sqlite3.OperationalError):
+                    store._conn("danbooru_zh").execute("DELETE FROM tag")
+            finally:
+                store.close()
+            self.assertEqual(db_path.read_bytes(), before_bytes)
+
 
 if __name__ == "__main__":
     unittest.main()
