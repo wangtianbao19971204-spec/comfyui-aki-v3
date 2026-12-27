@@ -35,5 +35,5 @@
 
 ## 更新记录
 
-- 2026-12-27：`prompt_library_server.py`（8788）接入独立仓外 `danbooru_tags.sqlite`（`mode=ro` + `PRAGMA query_only=ON`，支持 `DANBOORU_TAGS_DB` 覆写并兼容旧 `userdatas_zh_CN_danbooru.db`），补充隔离单测 `test_readonly_danbooru_zh_sqlite_fallback_and_write_guard`。
+- 2026-12-27：`prompt_library_server.py`（8788）接入独立仓外 `danbooru_tags.sqlite`（`mode=ro` + `PRAGMA query_only=ON`，支持 `DANBOORU_TAGS_DB` 覆写并兼容旧 `userdatas_zh_CN_danbooru.db`），补齐 `--open` 启动器参数支持，补充隔离单测 `test_readonly_danbooru_zh_sqlite_fallback_and_write_guard` 与 `test_cli_accepts_open_flag_for_launcher_cmd`。
 - 2026-12-26：建立 MOSS-First 独立技术档案并登记至 `docs/technical/catalog.json`；汇总 2026-12-01~02 原生 Subgraph 工作流 / 27B 规划器与 2026-12-26 架构重构、数据库 v2 契约、单热备+异盘冷备及 8 套回归单测。详见[本次变更记录](../changes/runtime-moss/2026-12-26-moss-first-refactor.md)。

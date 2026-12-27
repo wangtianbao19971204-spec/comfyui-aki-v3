@@ -180,6 +180,13 @@ class PromptLibraryServerTests(unittest.TestCase):
                 store.close()
             self.assertEqual(db_path.read_bytes(), before_bytes)
 
+    def test_cli_accepts_open_flag_for_launcher_cmd(self):
+        server = _load_server_module()
+        args = server.build_arg_parser().parse_args(["--host", "127.0.0.1", "--port", "8788", "--open"])
+        self.assertEqual(args.host, "127.0.0.1")
+        self.assertEqual(args.port, 8788)
+        self.assertTrue(args.open_browser)
+
 
 if __name__ == "__main__":
     unittest.main()

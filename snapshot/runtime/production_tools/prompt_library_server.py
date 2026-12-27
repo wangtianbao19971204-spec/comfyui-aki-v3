@@ -938,16 +938,29 @@ def create_app(data_dir: Path | str | None = None) -> Any:
     return app
 
 
-def main(argv: list[str] | None = None) -> None:
+def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=None, help="Prompt library user_data root directory.")
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--open", dest="open_browser", action="store_true", help="Open the UI in the default browser.")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_arg_parser()
     args = parser.parse_args(argv)
 
     from aiohttp import web
 
     app = create_app(args.data_dir)
+    if args.open_browser:
+        import threading
+        import webbrowser
+
+        target_host = "127.0.0.1" if args.host in {"0.0.0.0", "::"} else args.host
+        url = f"http://{target_host}:{args.port}/"
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     web.run_app(app, host=args.host, port=args.port)
 
 
